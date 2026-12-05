@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VoiceAec 使用手册 · 安装、设备、模式与排障</title>
-  <meta name="description" content="VoiceAec 图文使用手册：安装、设备选择、处理模式、托盘与后台、OBS 插件、局域网访问和常见问题。对应 v0.6.3。">
+  <meta name="description" content="VoiceAec 图文使用手册：安装、设备选择、处理模式、托盘与后台、OBS 插件、局域网访问和常见问题。对应 v0.6.4。">
   <meta name="theme-color" content="#fff9f5">
   <link rel="canonical" href="https://voiceaec.lsjx.xyz/manual.html">
   <link rel="icon" type="image/png" href="images/icon-256.png">
@@ -73,7 +73,7 @@
         <strong>VoiceAec</strong>
         <small>使用手册</small>
       </span>
-      <span class="version">v0.6.3</span>
+      <span class="version">v0.6.4</span>
     </a>
 
     <nav class="nav-links" id="navLinks" aria-label="页面目录">
@@ -108,7 +108,7 @@
     <div class="wrap">
       <div class="hero-grid">
         <div class="hero-copy">
-          <span class="eyebrow"><span class="dot"></span>图文使用手册 · v0.6.3</span>
+          <span class="eyebrow"><span class="dot"></span>图文使用手册 · v0.6.4</span>
           <h1>VoiceAec<br><span class="accent">使用手册</span></h1>
           <p class="lead">第一次使用，先看快速上手；已经安装好，可以直接查看设备设置或常见问题。</p>
           <div class="hero-actions">
@@ -127,16 +127,16 @@
           </div>
           <div class="hero-meta">
             <span><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Windows 10 / 11 64 位</span>
-            <span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>对应 v0.6.3</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>对应 v0.6.4</span>
             <span><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>真实界面截图</span>
           </div>
         </div>
 
         <div class="hero-art">
           <div class="hero-shot">
-            <img src="images/panel-main.jpg" alt="VoiceAec 主界面：顶栏、麦克风/参考回采/输出三张电平卡、四种处理模式和运行统计" width="1280" height="830" data-zoom data-caption="VoiceAec 主界面（v0.6.3）" fetchpriority="high">
+            <img src="images/panel-main.jpg" alt="VoiceAec 主界面：顶栏、麦克风/参考回采/输出三张电平卡、四种处理模式和运行统计" width="1280" height="830" data-zoom data-caption="VoiceAec 主界面（v0.6.4）" fetchpriority="high">
           </div>
-          <span class="chip chip-1"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>真实界面 · v0.6.3</span>
+          <span class="chip chip-1"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>真实界面 · v0.6.4</span>
           <span class="chip chip-2"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg>输出到 CABLE Input</span>
           <span class="chip chip-3"><svg class="icon" aria-hidden="true"><use href="#i-tray"/></svg>关闭窗口仍在后台</span>
         </div>
@@ -146,7 +146,7 @@
         <span><strong>第一次使用</strong> 从快速上手开始</span>
         <span><strong>已经装好</strong> 直接看设备设置</span>
         <span><strong>遇到问题</strong> 按症状查排障</span>
-        <span><strong>对应版本</strong> v0.6.3</span>
+        <span><strong>对应版本</strong> v0.6.4</span>
       </div>
     </div>
   </section>
@@ -174,7 +174,7 @@
           <span class="step-tag">装</span>
           <div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></div>
           <h3>一路“下一步”，装完重启</h3>
-          <p>下载安装版，保留默认勾选的 <strong>VB-CABLE 虚拟声卡</strong>；装完重启电脑。VoiceAec 本体不需要管理员权限，安装过程中会弹一次 UAC（虚拟声卡 + 局域网面板）。</p>
+          <p>下载安装版，保留默认勾选的 <strong>VB-CABLE 虚拟声卡</strong>；装完重启电脑。VoiceAec 本体不需要管理员权限，仅安装虚拟声卡（或勾选可选的局域网面板）时会弹一次 UAC，默认仅本机回环不触发防火墙。</p>
           <p class="small">不想装安装版？便携版解压即用，见“安装”一节。</p>
         </article>
 
@@ -295,7 +295,7 @@
 
       <div class="callout info mt-20">
         <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
-        <span><strong>关于管理员权限：</strong>VoiceAec 本体是“每用户安装”，装到当前用户目录，不需要管理员。只有安装 VB-CABLE、配置局域网面板这两件事会弹 UAC。</span>
+        <span><strong>关于管理员权限：</strong>VoiceAec 本体是“每用户安装”，装到当前用户目录，不需要管理员。只有安装 VB-CABLE 或可选开启局域网面板这两件事会弹 UAC。</span>
       </div>
     </div>
   </section>
@@ -320,7 +320,7 @@
           <ol class="steps">
             <li>
               <strong>下载安装包</strong>
-              <p>从 <a href="https://github.com/384615666/VoiceAec/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载 <code>VoiceAec-v0.6.3-setup-x64.exe</code>。不要从网盘或第三方下载站拿。</p>
+              <p>从 <a href="https://github.com/384615666/VoiceAec/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载 <code>VoiceAec-v0.6.4-setup-x64.exe</code>。不要从网盘或第三方下载站拿。</p>
             </li>
             <li>
               <strong>选择语言</strong>
@@ -328,11 +328,11 @@
             </li>
             <li>
               <strong>欢迎页 → 附加任务</strong>
-              <p>欢迎页点“下一步”。附加任务页保持两个默认勾选：<strong>创建桌面快捷方式</strong> 和 <strong>安装 VB-CABLE 虚拟声卡</strong>，然后点“下一步”。</p>
+              <p>欢迎页点“下一步”。附加任务页保持两个默认勾选：<strong>创建桌面快捷方式</strong> 和 <strong>安装 VB-CABLE 虚拟声卡</strong>；如需手机同局域网访问面板，可按需勾选可选的 <strong>允许局域网访问控制面板</strong>（默认关闭，避免防火墙拦截），然后点“下一步”。</p>
             </li>
             <li>
               <strong>准备页 → 安装</strong>
-              <p>点“安装”。弹出 UAC 时选“是”，用于安装虚拟声卡和配置局域网面板。拒绝也能装完 VoiceAec，只是这两项要稍后补。</p>
+              <p>点“安装”。弹出 UAC 时选“是”，用于安装虚拟声卡（及勾选时添加局域网防火墙规则）。拒绝也能装完 VoiceAec，只是虚拟声卡要稍后补。</p>
             </li>
             <li>
               <strong>完成页：先重启</strong>
@@ -373,11 +373,11 @@
             <span class="pill tone-amber">适合 U 盘 / 绿色使用</span>
           </div>
           <h3 class="mt-12">解压即用，不写安装记录</h3>
-          <p>从 Releases 下载 <code>VoiceAec-v0.6.3-win-x64.zip</code>，右键“全部解压”，双击里面的 <code>VoiceAec.exe</code>。不要直接在压缩包里运行。</p>
+          <p>从 Releases 下载 <code>VoiceAec-v0.6.4-win-x64.zip</code>，右键“全部解压”，双击里面的 <code>VoiceAec.exe</code>。不要直接在压缩包里运行。</p>
           <ul class="small mt-8" style="padding-left:18px;line-height:1.8">
             <li>配置写在 exe 旁的 <code>voiceaec.json</code>；目录不可写时回退到 <code>%LocalAppData%\VoiceAec\voiceaec.json</code>。</li>
             <li>没装 VB-CABLE 时，面板顶部会出现引导条，可一键安装（需要管理员）。</li>
-            <li>局域网面板需要 URL ACL 和防火墙规则；便携版可能需要手动配置，不需要就加 <code>--no-lan</code>。</li>
+            <li>默认仅监听本机回环 <code>127.0.0.1</code>（不触发防火墙、无需 URL ACL）；需要局域网访问时启动加 <code>--lan</code> 或在配置里写 <code>"lan": "1"</code>。</li>
             <li>移动文件夹后，重新打开“开机自启”开关即可修正启动路径。</li>
           </ul>
         </article>
@@ -454,7 +454,7 @@
             <li class="check-item"><span class="check-mark">✓</span><span>播放音乐，参考回采会跳，状态不是一直“静默”。</span></li>
             <li class="check-item"><span class="check-mark">✓</span><span>说话时输出电平会跳。</span></li>
             <li class="check-item"><span class="check-mark">✓</span><span>语音软件麦克风 = CABLE Output。</span></li>
-            <li class="check-item"><span class="check-mark">✓</span><span>重启电脑后,系统默认麦克风会自动回到 CABLE Output——v0.6.3 起开机自动钉回,不用手动选;想暂时用别的麦克风,关掉顶栏「固定默认麦克风」开关即可。</span></li>
+            <li class="check-item"><span class="check-mark">✓</span><span>系统默认麦克风会自动保持为 CABLE Output——开机兜底钉回，日常运行中若被其他软件抢走也会在系统事件通知时立即钉回（不轮询、零空闲开销）；想暂时用别的麦克风，关掉顶栏「固定默认麦克风」开关即可。</span></li>
             <li class="check-item"><span class="check-mark">✓</span><span>语音软件扬声器 = 你的耳机/音箱，不是 CABLE Input。</span></li>
           </ul>
         </article>
@@ -821,13 +821,13 @@
         <li><strong>拖动</strong>：按住顶部空白区域移动窗口；最大化时拖动会自动还原并跟手。</li>
         <li><strong>双击</strong>：双击顶部空白切换最大化 / 还原。</li>
         <li><strong>右上角三个圆按钮</strong>：最小化 / 最大化（还原）/ 关闭；关闭只是隐藏，音频继续，托盘右键「打开控制面板」可以召回。</li>
-        <li><strong>缩放</strong>：拖窗口四边或四角调整大小。</li>
+        <li><strong>缩放与全屏</strong>：拖窗口四边或四角流畅调整大小，支持 1080p / 2K / 21:9 带鱼屏自适应全屏排版。</li>
         <li><strong>多显示器</strong>：在哪个屏幕点最大化，就留在哪个屏幕，不会跳到别的显示器。</li>
       </ul>
 
       <div class="callout tip mt-16">
         <svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>
-        <span><strong>复制局域网地址：</strong>「关于」里显示的 <code>http://192.168.x.x:8765/</code> 点一下就复制到剪贴板，直接粘贴到同一 Wi-Fi 下的手机浏览器即可打开面板。</span>
+        <span><strong>复制局域网地址：</strong>按需开启局域网面板（安装勾选或加 <code>--lan</code>）后，「关于」里显示的 <code>http://192.168.x.x:8765/</code> 点一下就复制到剪贴板，直接粘贴到同一 Wi-Fi 下的手机浏览器即可打开面板。</span>
       </div>
     </div>
   </section>
@@ -944,7 +944,7 @@
 
           <div class="callout info mt-16">
             <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
-            <span><strong>弹窗里的版本号是插件版本：</strong>截图显示“已由 VoiceAec 安装 · 0.4.0”，代表 OBS 插件版本 0.4.0，与桌面程序的 v0.6.3 是两个独立版本号。</span>
+            <span><strong>弹窗里的版本号是插件版本：</strong>截图显示“已由 VoiceAec 安装 · 0.4.0”，代表 OBS 插件版本 0.4.0，与桌面程序的 v0.6.4 是两个独立版本号。</span>
           </div>
           <div class="callout warn mt-12">
             <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
@@ -974,24 +974,24 @@
       <div class="section-head">
         <span class="eyebrow"><span class="dot"></span>局域网</span>
         <h2>手机 / 平板也能看电平和切模式</h2>
-        <p class="lead">控制面板默认对同一局域网开放。手机浏览器打开「关于」里显示的地址，就是同一个面板，不需要装 App。</p>
+        <p class="lead">为避免触发 Windows 防火墙，控制面板默认仅监听本机回环（<code>127.0.0.1</code>）。需要时按需开启局域网模式，手机浏览器打开「关于」里的地址即可访问，不需要装 App。</p>
       </div>
 
       <div class="split split-reverse">
         <div class="split-copy">
           <ol class="steps">
-            <li><strong>确认在同一局域网</strong><p>手机/平板和电脑连接到同一路由器所在的局域网，电脑用网线连接也可以；访客网络常开启“客户端隔离”，会打不开。</p></li>
-            <li><strong>打开「关于」</strong><p>点面板左上角 VoiceAec 品牌区，或托盘右键“关于 VoiceAec”。里面会显示 <code>http://192.168.x.x:8765/</code> 这样的地址，点一下即可复制。</p></li>
+            <li><strong>开启局域网模式并确认在同一局域网</strong><p>在安装向导勾选「允许局域网访问控制面板」，或在启动参数加 <code>--lan</code> / 在 <code>voiceaec.json</code> 里添加 <code>"lan": "1"</code>。确保手机/平板和电脑在同一路由器局域网（访客网络常开启“客户端隔离”，会打不开）。</p></li>
+            <li><strong>打开「关于」</strong><p>点面板左上角 VoiceAec 品牌区，或托盘右键“关于 VoiceAec”。开启局域网模式后会显示 <code>http://192.168.x.x:8765/</code> 这样的地址，点一下即可复制。</p></li>
             <li><strong>手机浏览器打开</strong><p>输入或点击这个地址。能看到同样的电平、模式、设备选择；没有登录密码。</p></li>
           </ol>
 
           <div class="callout danger mt-16">
             <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
-            <span><strong>安全提醒：</strong>局域网面板<strong>没有登录密码</strong>。任何能连到你家庭网络的人都能打开并调整设置。只在可信的家庭网络使用；不要把 8765 端口转发到公网，也不要在公共 Wi-Fi 长期开启。</span>
+            <span><strong>安全提醒：</strong>局域网面板<strong>没有登录密码</strong>。任何能连到你家庭网络的人都能打开并调整设置。只在可信的家庭网络使用；不要把 8765 端口转发到公网，也不要在公共 Wi-Fi 开启。</span>
           </div>
           <div class="callout info mt-12">
             <svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>
-            <span><strong>不想开局域网：</strong>在启动参数加 <code>--no-lan</code>，面板只监听本机。安装版会自动配置防火墙私有网络规则；便携版可能需要手动配置，或直接用 <code>--no-lan</code>。</span>
+            <span><strong>如何关闭或强制仅本机：</strong>不加 <code>--lan</code> 且配置里不设 <code>"lan": "1"</code> 时默认仅监听 <code>127.0.0.1</code>；也可以传 <code>--no-lan</code> 强制关闭。v0.6.4 改用独立用户态 HTTP 服务，不再需要 <code>netsh http urlacl</code>。</span>
           </div>
           <div class="callout tip mt-12">
             <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
@@ -1118,9 +1118,9 @@
         <details>
           <summary>安装时取消了 UAC / 没装 VB-CABLE</summary>
           <div class="answer">
-            <p>VoiceAec 本体已经装好，只是虚拟声卡和局域网配置没做。打开 VoiceAec，面板顶部会出现黄色引导条：点“一键安装虚拟声卡”，按提示允许管理员权限，装完重启。安装期间面板仍可操作，按钮会显示“正在安装…”。</p>
+            <p>VoiceAec 本体已经装好，只是虚拟声卡没有安装。打开 VoiceAec，面板顶部会出现黄色引导条：点“一键安装虚拟声卡”，按提示允许管理员权限，装完重启。安装期间面板仍可操作，按钮会显示“正在安装…”。</p>
             <p>在 CABLE 装好之前，程序会以暂停状态打开，不会把麦克风播到物理扬声器；装好后重启，或在输出下拉里明确选择设备再恢复。</p>
-            <p>局域网没配置也不影响本机使用；需要手机访问时，重新运行安装包并允许 UAC，或加 <code>--no-lan</code> 只用本机面板。</p>
+            <p>局域网面板默认关闭，不影响本机使用；需要手机访问时，可重新运行安装包并勾选「允许局域网访问」，或启动时加 <code>--lan</code> 并在防火墙放行专用网络。</p>
           </div>
         </details>
 
@@ -1204,16 +1204,16 @@
         <details>
           <summary>手机 / 平板打不开局域网面板</summary>
           <div class="answer">
-            <p>确认手机和电脑在同一个 Wi-Fi；用「关于」里当前显示的地址，不要用旧 IP。访客 Wi-Fi/公司网络可能开启客户端隔离，手机访问不到电脑。</p>
-            <p>检查 Windows 防火墙是否允许 VoiceAec 在“专用网络”通信。便携版可能没有自动配置 URL ACL/防火墙；可以改用安装版，或加 <code>--no-lan</code> 只用本机。不要把端口转发到公网。</p>
+            <p>确认已开启局域网模式（安装时勾选，或加 <code>--lan</code> / 配置 <code>"lan": "1"</code>），且手机和电脑在同一个 Wi-Fi；用「关于」里当前显示的地址，不要用旧 IP。访客 Wi-Fi/公司网络可能开启客户端隔离，手机访问不到电脑。</p>
+            <p>检查 Windows 防火墙是否允许 <code>VoiceAec.exe</code> 在“专用网络”通信（v0.6.4 改用纯用户态 HTTP 服务，不再需要配置 URL ACL）。不要把端口转发到公网。</p>
           </div>
         </details>
 
         <details>
           <summary>局域网面板安全吗？</summary>
           <div class="answer">
-            <p>面板<strong>没有登录密码</strong>，只按私有网段（192.168/16、10/8、172.16/12）开放。它的设计场景是可信家庭网络；同一网络里的人能打开并改设置。</p>
-            <p>不要在公共 Wi-Fi、宿舍共享网络长期开启；不要做公网端口转发；不需要时加 <code>--no-lan</code>。</p>
+            <p>v0.6.4 起默认只监听本机回环 <code>127.0.0.1</code>。开启局域网模式后，面板<strong>没有登录密码</strong>，仅接受私有网段（192.168/16、10/8、172.16/12）访问，设计场景是可信家庭网络。</p>
+            <p>不要在公共 Wi-Fi、宿舍共享网络开启；不要做公网端口转发；加 <code>--no-lan</code> 可强制仅本机。</p>
           </div>
         </details>
 
@@ -1263,7 +1263,8 @@
                 <tr><td><code>--tray</code></td><td>—</td><td>静默托盘启动，不开面板；开机自启用的就是它。</td></tr>
                 <tr><td><code>--console</code></td><td>—</td><td>保留/新建日志控制台，排查时用。</td></tr>
                 <tr><td><code>--list</code></td><td>—</td><td>列出音频设备后退出，用来查设备全名。</td></tr>
-                <tr><td><code>--no-lan</code></td><td>—</td><td>只监听本机，不对局域网开放面板。</td></tr>
+                <tr><td><code>--lan</code></td><td>—</td><td>允许同一局域网私有网段访问控制面板（等同配置 <code>"lan": "1"</code>）。</td></tr>
+                <tr><td><code>--no-lan</code></td><td>默认仅本机</td><td>强制只监听本机回环，覆盖 <code>--lan</code> 与配置中的 <code>lan</code>。</td></tr>
               </tbody>
             </table>
           </div>
@@ -1287,27 +1288,27 @@
       <details class="adv">
         <summary>端口、日志与 HTTP API</summary>
         <div class="adv-body">
-          <p>面板默认 <code>http://localhost:8765/</code>；端口占用会尝试 8765–8774。局域网地址在「关于」里显示。</p>
-          <p>默认不写日志文件。排查时用 <code>--console</code> 启动，会保留一个日志控制台；<code>--list</code> 可列出设备。</p>
+          <p>面板默认仅监听 <code>http://127.0.0.1:8765/</code>；端口占用会尝试 8765–8774。开启 <code>--lan</code> 后局域网地址会在「关于」里显示。</p>
+          <p>关键运行事件（启动、默认麦克风纠偏、设备自愈）会写入轻量诊断日志 <code>%LocalAppData%\VoiceAec\logs\voiceaec-YYYYMMDD.log</code>（超 1 MB 自动轮转）。需要实时终端输出时用 <code>--console</code> 启动；<code>--list</code> 可列出设备。</p>
           <p>HTTP API 需要请求头 <code>X-VoiceAec-Token</code>，面板会自动携带。接口清单和开发说明见 <a href="https://github.com/384615666/VoiceAec" target="_blank" rel="noopener">README</a>。</p>
         </div>
       </details>
 
       <details class="adv">
-        <summary>校验下载（v0.6.3）</summary>
+        <summary>校验下载（v0.6.4）</summary>
         <div class="adv-body">
           <p>在 PowerShell 里运行 <code>Get-FileHash .\文件名 -Algorithm SHA256</code>，和下面比对。</p>
-          <p class="small mt-8"><strong>安装版</strong> VoiceAec-v0.6.3-setup-x64.exe</p>
+          <p class="small mt-8"><strong>安装版</strong> VoiceAec-v0.6.4-setup-x64.exe</p>
           <div class="hash mt-8">
-            <code>11DC0C653F9E12CE1CC92FA6E19C4EC22BA61096AEE63635EEBE293CB745FC5F</code>
-            <button class="copy-btn" type="button" data-copy="11DC0C653F9E12CE1CC92FA6E19C4EC22BA61096AEE63635EEBE293CB745FC5F">复制</button>
+            <code>75C725B05BE0F6E38A6BDE5A526385CDE14B6F5AB789F5744BC0131DD5B1D093</code>
+            <button class="copy-btn" type="button" data-copy="75C725B05BE0F6E38A6BDE5A526385CDE14B6F5AB789F5744BC0131DD5B1D093">复制</button>
           </div>
-          <p class="small mt-12"><strong>便携版</strong> VoiceAec-v0.6.3-win-x64.zip</p>
+          <p class="small mt-12"><strong>便携版</strong> VoiceAec-v0.6.4-win-x64.zip</p>
           <div class="hash mt-8">
-            <code>D9115513F9695AA622D9D411B04C5A54B01205B4D99CBFF95DA89ED019ED143A</code>
-            <button class="copy-btn" type="button" data-copy="D9115513F9695AA622D9D411B04C5A54B01205B4D99CBFF95DA89ED019ED143A">复制</button>
+            <code>4DB8F40E1112FB739A76FB8F5102D9759C4D16593DBB0177F6371AA60E558249</code>
+            <button class="copy-btn" type="button" data-copy="4DB8F40E1112FB739A76FB8F5102D9759C4D16593DBB0177F6371AA60E558249">复制</button>
           </div>
-          <p class="small mt-12">SHA256 来自 v0.6.3 发布说明。如果下载的是更新版本，请以对应 Release 页的校验值为准。</p>
+          <p class="small mt-12">SHA256 来自 v0.6.4 发布说明。如果下载的是更新版本，请以对应 Release 页的校验值为准。</p>
         </div>
       </details>
     </div>
@@ -1328,8 +1329,8 @@
           <p>麦克风和参考回采只在本机内存里处理，输出到本机虚拟声卡。程序不需要登录，也没有云端账号。</p>
         </article>
         <article class="card privacy-card tone-blue">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>局域网有边界</h3>
-          <p>面板只接受私有网段访问，但没有登录密码。只在可信家庭网络开启；不需要时用 <code>--no-lan</code> 关掉。</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>默认仅本机，局域网按需开启</h3>
+          <p>默认只监听本机回环 <code>127.0.0.1</code>。按需加 <code>--lan</code> 开启后仅接受私有网段且无密码，只在可信家庭网络使用。</p>
         </article>
         <article class="card privacy-card tone-violet">
           <h3><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>开源许可</h3>
@@ -1363,7 +1364,7 @@
         <article class="card">
           <h3>反馈时请带上</h3>
           <ul class="small" style="padding-left:20px;line-height:1.9">
-            <li>VoiceAec 版本（「关于」里看，例如 v0.6.3）</li>
+            <li>VoiceAec 版本（「关于」里看，例如 v0.6.4）</li>
             <li>Windows 版本（Win10 / Win11，64 位）</li>
             <li>麦克风、参考回采、输出分别选了什么</li>
             <li>当前模式和底部“每秒推理 / 参考静默 / 补零 / 降级直通”</li>
@@ -1384,7 +1385,7 @@
               查看更新记录
             </a>
           </div>
-          <p class="small mt-12">本手册对应 v0.6.3。更新版本后界面可能略有差异，以实际界面为准。</p>
+          <p class="small mt-12">本手册对应 v0.6.4。更新版本后界面可能略有差异，以实际界面为准。</p>
         </article>
       </div>
     </div>
@@ -1398,7 +1399,7 @@
       <img src="images/icon-256.png" alt="VoiceAec 图标" width="42" height="42">
       <div>
         <strong>VoiceAec 使用手册</strong>
-        <p>外放打游戏，队友听得更清楚。<br>对应 v0.6.3 · 更新于 2026-10-31</p>
+        <p>外放打游戏，队友听得更清楚。<br>对应 v0.6.4 · 更新于 2026-12-05</p>
       </div>
     </div>
     <div class="footer-links">
