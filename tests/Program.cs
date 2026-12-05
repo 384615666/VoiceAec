@@ -95,6 +95,8 @@ Check(UiText.Lang == "zh" && UiText.S("中文", "English") == "中文" && !UiTex
     speaker.AudioEndpointVolume.MasterVolumeLevelScalar = original;
     enumerator.UnregisterEndpointNotificationCallback(watcher);
     Check(delivered, "device change notification delivered within 2s");
+    Check(DeviceChangeWatcher.Describe(null) == "(none)" && DeviceChangeWatcher.Describe("") == "(none)",
+        "null or empty device id describes cleanly");
 }
 
 // ── Elevated OBS helper: that separate process has to apply the saved language
@@ -154,3 +156,26 @@ Check(!secondary.IsPrimary && primary.Activation.WaitOne(1000),
 
 StartupMicPinTests.Run();
 ObsInstallerTests.Run();
+
+// ── LocalHttpServer: user-mode TcpListener bypasses HTTP.sys URL ACLs,
+//    serves keep-alive GET/POST cleanly, and binds loopback without 503.
+{
+    var seen = 0;
+    using var srv = LocalHttpServer.Start(8766, lanEnabled: false, req =>
+    {
+        Interlocked.Increment(ref seen);
+        if (req.Path == "/echo" && req.Method == "POST")
+            return new LocalHttpResponse { StatusCode = 200, ContentType = "text/plain; charset=utf-8", Body = System.Text.Encoding.UTF8.GetBytes("echo:" + req.Body) };
+        if (req.Path == "/")
+            return new LocalHttpResponse { StatusCode = 200, ContentType = "text/html; charset=utf-8", Body = "<h1>VoiceAec</h1>"u8.ToArray() };
+        return new LocalHttpResponse { StatusCode = 404 };
+    });
+    Check(!srv.IsLanBound && srv.Port >= 1024, $"LocalHttpServer bound loopback port {srv.Port} bypassing HTTP.sys");
+    using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{srv.Port}/"), Timeout = TimeSpan.FromSeconds(3) };
+    var home = http.GetStringAsync("/?chrome=1").GetAwaiter().GetResult();
+    Check(home == "<h1>VoiceAec</h1>", "LocalHttpServer serves GET / with query string");
+    var echoed = http.PostAsync("/echo", new StringContent("v1.2")).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+    Check(echoed == "echo:v1.2", "LocalHttpServer reads POST body over keep-alive connection");
+    var missing = http.GetAsync("/nope").GetAwaiter().GetResult();
+    Check((int)missing.StatusCode == 404 && seen == 3, "LocalHttpServer returns 404 and reuses keep-alive cleanly");
+}

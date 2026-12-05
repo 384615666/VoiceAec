@@ -810,7 +810,7 @@ internal sealed class TrayDropDown : ToolStripDropDownMenu
     public void Rebuild(TrayMenuState state, Action<string> onSelect)
     {
         var signature = string.Join("|", state.Modes.Select(m => $"{m.Key}:{m.Label}:{m.Available}"));
-        if (signature == builtSignature && Items.Count == state.Modes.Count)
+        if (signature == builtSignature && Items.Count == state.Modes.Count + 2)
         {
             foreach (ToolStripItem item in Items)
                 if (item is TrayMenuItem modeItem)
@@ -821,7 +821,9 @@ internal sealed class TrayDropDown : ToolStripDropDownMenu
             return;
         }
         builtSignature = signature;
+        var stale = Items.Cast<ToolStripItem>().ToArray();
         Items.Clear();
+        foreach (var old in stale) old.Dispose();
         Items.Add(new TraySpacer(innerWidth, Px(7)));
         foreach (var mode in state.Modes)
         {

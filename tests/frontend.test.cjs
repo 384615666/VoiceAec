@@ -261,4 +261,14 @@ async function settlePolling() { for (let i = 0; i < 40 && ui.state.polling; i +
   assert.equal(element('aboutLang').title, 'Switch to English');
   assert.equal(element('retryText').textContent, '正在自动重连', 'hidden reconnect copy matches the baseline after switching back');
   console.log('PASS: switching back restores the original Chinese copy');
+
+  // ── Window chrome & responsive layout regressions ───────────
+  const barPos = html.indexOf('id="windowBar"');
+  const appPos = html.indexOf('id="app"');
+  assert(barPos > 0 && appPos > 0 && barPos < appPos, 'windowBar is placed outside and above #app so offline inert never traps window controls');
+  assert(html.includes('app-region: drag') && html.includes('app-region: no-drag'), 'windowBar uses native WebView2 app-region drag/no-drag');
+  assert(!html.includes('style.zoom'), 'broken CSS zoom scaling hack is removed');
+  assert(!html.includes('window-drag-start'), 'broken JS mousedown drag hack is removed');
+  assert(html.includes('if (!dialog || dialog.open) return;'), 'openDialog guards against InvalidStateError when dialog is already open');
+  console.log('PASS: frameless window chrome, app-region drag, and dialog open guard verified');
 })().catch(e=>{console.error(e);process.exitCode=1;});

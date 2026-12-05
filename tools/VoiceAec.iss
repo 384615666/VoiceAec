@@ -64,6 +64,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "vbcable"; Description: "安装 VB-CABLE 虚拟声卡（必装，装完需重启）"; GroupDescription: "必需组件:"; Check: VbCableAvailable
+Name: "lanaccess"; Description: "允许局域网访问控制面板（可选，默认关闭以避免防火墙拦截）"; GroupDescription: "可选功能:"; Flags: unchecked
 
 [Files]
 ; Runtime, models, panel and the OBS plugin payload. A machine-specific
@@ -71,12 +72,12 @@ Name: "vbcable"; Description: "安装 VB-CABLE 虚拟声卡（必装，装完需
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "voiceaec.json,*.pdb,*.log,FIXES.md,OBS-INTEGRATION.md,RELEASE-*.md"
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\VoiceAec.exe"
+Name: "{group}\{#AppName}"; Filename: "{app}\VoiceAec.exe"; Parameters: "{code:LanLaunchParams}"
 Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\VoiceAec.exe"; Tasks: desktopicon
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\VoiceAec.exe"; Parameters: "{code:LanLaunchParams}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\VoiceAec.exe"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\VoiceAec.exe"; Parameters: "{code:LanLaunchParams}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Files created at runtime inside the install directory.
@@ -108,7 +109,19 @@ end;
 
 function VbCableAvailable: Boolean;
 begin
-  Result := FileExists('{#SourceDir}\vendor\VBCABLE\VBCABLE_Setup_x64.exe');
+#if FileExists(SourceDir + "\vendor\VBCABLE\VBCABLE_Setup_x64.exe")
+  Result := True;
+#else
+  Result := False;
+#endif
+end;
+
+function LanLaunchParams(Param: string): string;
+begin
+  if WizardIsTaskSelected('lanaccess') then
+    Result := '--lan'
+  else
+    Result := '';
 end;
 
 function NeedRestart(): Boolean;
@@ -141,52 +154,87 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
+  WantCable: Boolean;
+  WantLan: Boolean;
   HelperPath: string;
   Helper: string;
-  HelperArgs: string;
 begin
   if CurStep <> ssPostInstall then exit;
 
-  // One elevation for both jobs: the http.sys URL reservation / firewall rule
-  // that make the panel reachable on the home LAN, and (optionally) the
-  // unmodified VB-CABLE setup.
+  WantCable := WizardIsTaskSelected('vbcable') and VbCableAvailable;
+  WantLan := WizardIsTaskSelected('lanaccess');
+
+  // By default VoiceAec listens on loopback only (127.0.0.1), so no elevation,
+  // URL ACL, or Windows Firewall rule is needed unless the user explicitly
+  // opts into VB-CABLE or LAN access.
+  if (not WantCable) and (not WantLan) then exit;
+
+  if WantCable and (not WantLan) then
+  begin
+    if not ShellExec('runas', ExpandConstant('{app}\vendor\VBCABLE\VBCABLE_Setup_x64.exe'),
+      '-i -h', ExpandConstant('{app}\vendor\VBCABLE'),
+      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    begin
+      VbCableFailed := True;
+      VbCableExitCode := -1;
+      if not WizardSilent then
+        MsgBox('未获得管理员授权，虚拟声卡未安装。' + #13#10 +
+          '可以稍后在 VoiceAec 面板点「一键安装虚拟声卡」。',
+          mbInformation, MB_OK);
+      exit;
+    end;
+    VbCableExitCode := ResultCode;
+    if (ResultCode = 0) or (ResultCode = 3010) then
+      VbCableRan := True
+    else
+    begin
+      VbCableFailed := True;
+      if not WizardSilent then
+        MsgBox('VB-CABLE 安装程序返回代码 ' + IntToStr(ResultCode) +
+          '。可以稍后在 VoiceAec 面板点「一键安装虚拟声卡」重试。', mbInformation, MB_OK);
+    end;
+    exit;
+  end;
+
+  // Opt-in LAN access (with optional VB-CABLE): LocalHttpServer uses a direct
+  // TcpListener (not HTTP.sys), so no urlacl is needed; only add a private
+  // inbound firewall rule for VoiceAec.exe.
   HelperPath := ExpandConstant('{tmp}\voiceaec-postinstall.cmd');
   Helper :=
     '@echo off' + #13#10 +
-    'for %%P in (8765 8766 8767 8768 8769 8770 8771 8772 8773 8774) do netsh http add urlacl url=http://+:%%P/ user="%USERDOMAIN%\%USERNAME%" >nul 2>&1' + #13#10 +
     'netsh advfirewall firewall delete rule name="VoiceAec Panel" >nul 2>&1' + #13#10 +
     'netsh advfirewall firewall add rule name="VoiceAec Panel" dir=in action=allow program="' +
-      ExpandConstant('{app}\VoiceAec.exe') + '" protocol=TCP localport=8765-8774 profile=private >nul 2>&1' + #13#10 +
-    'if /I "%~1"=="cable" goto cable' + #13#10 +
-    'exit /b 0' + #13#10 +
-    ':cable' + #13#10 +
-    '"' + ExpandConstant('{app}\vendor\VBCABLE\VBCABLE_Setup_x64.exe') + '" -i -h' + #13#10 +
-    'exit /b %errorlevel%' + #13#10;
+      ExpandConstant('{app}\VoiceAec.exe') + '" protocol=TCP localport=8765-8774 profile=private >nul 2>&1' + #13#10;
+  if WantCable then
+    Helper := Helper +
+      '"' + ExpandConstant('{app}\vendor\VBCABLE\VBCABLE_Setup_x64.exe') + '" -i -h' + #13#10 +
+      'exit /b %errorlevel%' + #13#10
+  else
+    Helper := Helper + 'exit /b 0' + #13#10;
+
   if SaveStringToFile(HelperPath, Helper, False) then
     Log('voiceaec: helper written to ' + HelperPath)
   else
     Log('voiceaec: helper write FAILED ' + HelperPath);
 
-  HelperArgs := '';
-  if WizardIsTaskSelected('vbcable') and VbCableAvailable then HelperArgs := 'cable';
   if not ShellExec('runas', ExpandConstant('{cmd}'),
-    '/c "' + HelperPath + '" ' + HelperArgs, ExpandConstant('{tmp}'),
+    '/c "' + HelperPath + '"', ExpandConstant('{tmp}'),
     SW_HIDE, ewWaitUntilTerminated, ResultCode) then
   begin
-    if HelperArgs = 'cable' then
+    if WantCable then
     begin
       VbCableFailed := True;
       VbCableExitCode := -1;
     end;
     if not WizardSilent then
-      MsgBox('未获得管理员授权：局域网访问未开启，虚拟声卡也未安装。' + #13#10 +
-        '可以稍后以管理员身份重新运行安装程序，或在 VoiceAec 面板点「一键安装虚拟声卡」。',
+      MsgBox('未获得管理员授权：局域网访问未开启。' + #13#10 +
+        '如需安装虚拟声卡，可稍后在 VoiceAec 面板点「一键安装虚拟声卡」。',
         mbInformation, MB_OK);
     Log('voiceaec: ShellExec(runas) failed');
     exit;
   end;
   Log('voiceaec: helper exit code ' + IntToStr(ResultCode));
-  if HelperArgs = 'cable' then
+  if WantCable then
   begin
     VbCableExitCode := ResultCode;
     if (ResultCode = 0) or (ResultCode = 3010) then

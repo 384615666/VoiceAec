@@ -100,7 +100,7 @@ internal sealed class ObsPluginManager
                     try { File.Delete(output); } catch (UnauthorizedAccessException) { }
                 }
                 else result = new(false, UiText.S("安装程序未完成操作。",
-                    "The installer did not finish.") + UiText.F("（退出码 {0}）", $" (exit code {0})", process.ExitCode));
+                    "The installer did not finish.") + UiText.F("（退出码 {0}）", " (exit code {0})", process.ExitCode));
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             { result = new(false, UiText.S("已取消管理员授权，插件未作更改。", "Administrator permission was declined; the plugin was not changed.")); }

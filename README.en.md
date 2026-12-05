@@ -56,16 +56,16 @@ VoiceAec performs neural acoustic echo cancellation locally: the current playbac
 | Device-loss fallback | If a saved device disappears, VoiceAec falls back to system default without overwriting your choice |
 | Pause & mute | Stops capture, inference and output; restores cleanly on resume |
 | Tray-first desktop app | Closing the window keeps audio running; the tray menu handles modes, autostart and exit |
-| Pin default mic | Enabled by default. At application startup, set all three Windows default capture roles to `CABLE Output` and stop checking once verified. Retry for up to 30 polls (about one minute), then only on device notifications; do not pin while paused. Enable **Start with Windows** for this to run after reboot. Toggling the pin off and on starts a new attempt. |
-| LAN panel | Open the LAN URL shown in About (default `http://192.168.x.x:8765/`; the port shifts when 8765 is busy) from a phone on the same Wi-Fi — click the address to copy it; disable with `--no-lan` |
+| Pin default mic | Enabled by default. Sets all three Windows default capture roles to `CABLE Output`. Up to 30 fallback polls (about one minute) at startup, then no polling: the default is restored immediately whenever Windows reports that another app switched it. Turn the switch off to choose another default microphone yourself; not enforced while paused. Enable **Start with Windows** for this to run after reboot. |
+| LAN panel | Loopback-only (`127.0.0.1`) by default so it never triggers Windows Firewall prompts. Opt in via the installer task, `--lan`, or `"lan": "1"` in `voiceaec.json` to open the About dialog's `http://192.168.x.x:8765/` URL on the same Wi-Fi (click to copy; `--no-lan` forces loopback-only) |
 | Bilingual UI | Switch the whole interface between Chinese and English from the About dialog (top-right, next to Close); the choice is remembered and applies to the panel, tray menu and messages. |
-| Frameless window | Custom minimize / maximize / close buttons inside the panel; drag the top strip, double-click to maximize, resize from any edge; maximizing stays on the current monitor and closing hides to the tray. |
+| Frameless window | Custom minimize / maximize / close buttons inside the panel; native top-bar drag, double-click to maximize, smooth 8-edge resize, and crisp responsive fullscreen layouts up to 21:9 ultrawide; maximizing stays on the current monitor and closing hides to the tray. |
 | One-click OBS plugin | Install / uninstall the OBS audio filter from the panel, with backup and rollback |
-| Local HTTP API | `http://localhost:8765`; loopback always allowed, private-LAN peers allowed only while the LAN panel is enabled; `X-VoiceAec-Token` required for `/api/*` |
+| Local HTTP API | `http://127.0.0.1:8765` (auto-shifts up to 8774); user-mode HTTP server (no `HTTP.sys` or URL ACL needed); loopback always allowed, private-LAN peers allowed only when `--lan` is enabled; `X-VoiceAec-Token` required for `/api/*` |
 
 ## Quick start
 
-1. **Download** the latest `VoiceAec-v*-setup-x64.exe` (recommended) or the portable `VoiceAec-v*-win-x64.zip` from [Releases](https://github.com/384615666/VoiceAec/releases/latest). The installer is per-user and self-contained (no separate .NET runtime, all models included); only the optional VB-CABLE and LAN-panel setup requests administrator rights once.
+1. **Download** the latest `VoiceAec-v*-setup-x64.exe` (recommended) or the portable `VoiceAec-v*-win-x64.zip` from [Releases](https://github.com/384615666/VoiceAec/releases/latest). The installer is per-user and self-contained (no separate .NET runtime, all models included); only the optional VB-CABLE driver (or opt-in LAN firewall rule) requests administrator rights once.
 2. **Install VB-CABLE** (free virtual audio device). The installer offers it by default; the portable build shows a one-click install banner on first launch. **Reboot** afterwards so `CABLE Input` / `CABLE Output` appear.
 3. **Match the devices**:
 

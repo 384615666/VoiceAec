@@ -45,19 +45,16 @@
   }
 
   body {
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100%;
+    height: 100dvh;
     margin: 0;
     overflow: hidden;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
     font-size: 13px;
     color: var(--ink);
     background:
-      /* Pastel gradient reaches the very top edge. A soft pink wash across the
-         full width keeps the top from reading as a white strip; the old solid
-         warm-white band (a leftover for the pre-v0.6 native title bar) is gone. */
       linear-gradient(180deg, rgba(252, 217, 236, .85) 0, rgba(252, 217, 236, 0) 110px),
       radial-gradient(circle at 8% 0%, rgba(252, 217, 236, .82), transparent 34%),
       radial-gradient(circle at 96% 8%, rgba(217, 239, 251, .92), transparent 32%),
@@ -131,91 +128,103 @@
     outline-offset: 2px;
   }
 
-  .app {
+  .app-shell {
     position: relative;
     z-index: 1;
-    width: min(1248px, calc(100vw - 32px));
-    height: 100vh;
-    height: min(100vh, 860px);
-    height: min(100dvh, 860px);
-    padding: 12px 0 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2px 18px 14px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
+    align-items: center;
+  }
+
+  html:not(.has-window-chrome) .app-shell {
+    padding-top: 14px;
+  }
+
+  .app {
+    position: relative;
+    width: 100%;
+    max-width: 1320px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.5dvh, 18px);
   }
 
   .topbar,
   .levels,
-  .modes-section,
   .stats,
   .hint-bar {
     flex: 0 0 auto;
     font-size: 11px;
   }
 
-  /* ── 自绘窗口标题条（无边框窗口，仅 WebView2 内显示） ─────── */
+  .modes-section {
+    flex: 1 0 auto;
+    max-height: 365px;
+    font-size: 11px;
+  }
+
+  .hint-bar {
+    margin-top: 0;
+    padding-top: 2px;
+  }
+
+  /* ── 自绘窗口标题条（无边框窗口，固定在最顶部，仅 WebView2 内显示） ── */
 
   .window-bar {
     display: none;
+    position: relative;
+    z-index: 200;
     flex: 0 0 auto;
-    height: 46px;
+    width: 100%;
+    height: 36px;
     align-items: center;
     justify-content: flex-end;
     gap: 12px;
-    padding: 0 2px;
+    padding: 0 10px 0 16px;
     user-select: none;
+    -webkit-app-region: drag;
+    app-region: drag;
   }
 
   html.has-window-chrome .window-bar {
     display: flex;
   }
 
-  /* Start the drag strip at the very top of the client area. */
-  html.has-window-chrome .app {
-    padding-top: 0;
-  }
-
-  /* 窗口比设计比例高时 .app 居中会在顶部留出与标题栏同色的空条：
-     把它铺成可拖动的标题区，层级压在 .app 之下，不挡任何内容点击。 */
-  .window-top-strip {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 48px;
-    z-index: 0;
-  }
-
-  html.has-window-chrome .window-top-strip {
-    display: block;
-  }
-
   .window-actions {
     display: flex;
     align-items: center;
     gap: 6px;
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
   }
 
   .window-btn {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     display: grid;
     place-items: center;
     padding: 0;
     border: 1px solid rgba(255, 255, 255, .9);
     border-radius: 999px;
-    background: rgba(255, 255, 255, .55);
+    background: rgba(255, 255, 255, .58);
     color: var(--ink-soft);
     box-shadow: 0 3px 10px rgba(242, 123, 169, .08);
     cursor: pointer;
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
     transition: background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
   }
 
   .window-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
@@ -246,20 +255,17 @@
     box-shadow: 0 6px 16px rgba(242, 123, 169, .35);
   }
 
-  html[lang="en"] .window-bar-title {
-    letter-spacing: .04em;
-  }
-
   /* ── 顶部状态条 ───────────────────────────────────────────── */
 
   .topbar {
-    min-height: 68px;
+    min-height: 64px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
     row-gap: 8px;
-    gap: 16px;
-    padding: 11px 16px;
+    column-gap: 12px;
+    padding: 10px 14px;
     border-radius: var(--radius);
     background: rgba(255, 255, 255, .87);
     border: 1px solid rgba(255, 255, 255, .96);
@@ -270,28 +276,25 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 11px;
-    min-width: 255px;
-    min-width: 0;
-  }
-
-  .brand-mark {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-    object-fit: contain;
-    box-shadow: 0 8px 20px rgba(46, 196, 137, .23);
+    gap: 10px;
     flex: 0 0 auto;
-    -webkit-user-drag: none;
-  }
-
-  .brand {
+    min-width: 0;
     padding: 4px 7px;
     margin: -4px -7px;
     border-radius: 14px;
     cursor: pointer;
     user-select: none;
     transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    object-fit: contain;
+    box-shadow: 0 8px 20px rgba(46, 196, 137, .23);
+    flex: 0 0 auto;
+    -webkit-user-drag: none;
   }
 
   .brand:hover {
@@ -315,7 +318,7 @@
 
   .brand-copy h1 {
     margin: 0;
-    font-size: 17px;
+    font-size: 16.5px;
     line-height: 1.22;
     font-weight: 800;
     letter-spacing: -.02em;
@@ -327,7 +330,7 @@
     margin: 2px 0 0;
     font-size: 9.5px;
     line-height: 1.2;
-    letter-spacing: .05em;
+    letter-spacing: .04em;
     color: var(--muted);
     white-space: nowrap;
   }
@@ -336,7 +339,12 @@
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+    row-gap: 7px;
   }
 
   .run-state {
@@ -444,10 +452,10 @@
   .top-switch {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 7px;
     flex: 0 0 auto;
-    padding: 6px 9px;
-    border-radius: 13px;
+    padding: 5px 8px;
+    border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, .95);
     background: linear-gradient(135deg, rgba(255, 255, 255, .9), rgba(240, 232, 255, .72));
     box-shadow: 0 5px 14px rgba(142, 124, 224, .08);
@@ -590,18 +598,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 7px;
     flex: 0 0 auto;
-    min-width: 180px;
-    max-width: 218px;
-    min-height: 46px;
-    height: 46px;
-    padding: 0 15px;
+    min-width: 132px;
+    max-width: 210px;
+    min-height: 42px;
+    height: 42px;
+    padding: 0 14px;
     border: 1px solid rgba(36, 127, 190, .34);
-    border-radius: 14px;
+    border-radius: 13px;
     background: linear-gradient(135deg, #247FBE, #4FA8E8);
     color: #FFFFFF;
-    font-size: 15px;
+    font-size: 13.5px;
     line-height: 1;
     font-weight: 800;
     letter-spacing: .01em;
@@ -612,8 +620,8 @@
   }
 
   .pause-btn .icon {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     fill: currentColor;
     stroke: none;
   }
@@ -657,11 +665,11 @@
 
   .mode-badge {
     position: relative;
-    min-width: 180px;
-    max-width: 218px;
-    min-height: 46px;
-    padding: 8px 29px 8px 15px;
-    border-radius: 14px;
+    min-width: 132px;
+    max-width: 204px;
+    min-height: 42px;
+    padding: 6px 26px 6px 13px;
+    border-radius: 13px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -706,8 +714,8 @@
 
   .mode-badge strong {
     display: block;
-    margin-top: 2px;
-    font-size: 15px;
+    margin-top: 1px;
+    font-size: 13.5px;
     line-height: 1.2;
     font-weight: 800;
     white-space: nowrap;
@@ -1292,6 +1300,7 @@
   }
 
   .mode-grid {
+    flex: 1 1 auto;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
@@ -2713,8 +2722,8 @@
   .toast {
     position: fixed;
     left: 50%;
-    top: 88px;
-    z-index: 120;
+    top: 48px;
+    z-index: 220;
     max-width: min(580px, calc(100vw - 32px));
     padding: 11px 16px;
     border-radius: 14px;
@@ -2750,7 +2759,7 @@
 
   /* popover 进入 top layer 后由浏览器重置 inset/margin，这里恢复原有 fixed 定位 */
   .toast[popover] {
-    top: 88px;
+    top: 48px;
     left: 50%;
     right: auto;
     bottom: auto;
@@ -2779,6 +2788,10 @@
     pointer-events: none;
     transition: opacity .25s ease, visibility .25s ease;
     overscroll-behavior: contain;
+  }
+
+  html.has-window-chrome .offline-overlay {
+    top: 36px;
   }
 
   .offline-overlay.is-visible {
@@ -2887,93 +2900,752 @@
     flex: 0 0 auto;
   }
 
-  /* ── 响应式高度兜底 ──────────────────────────────────────── */
+  /* ── 大屏 / 最大化 / 21:9 带鱼屏自适应（原生清晰字号与比例，不用 zoom） ── */
 
-  @media (max-height: 760px) {
+  @media (min-width: 1600px) and (min-height: 880px) {
+    .window-bar {
+      height: 40px;
+      padding: 0 14px 0 20px;
+    }
+
+    .window-btn {
+      width: 31px;
+      height: 31px;
+    }
+
+    .window-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    html.has-window-chrome .offline-overlay {
+      top: 40px;
+    }
+
+    .app-shell {
+      padding: 6px 28px 20px;
+    }
+
     .app {
-      gap: 8px;
-      padding: 8px 0 6px;
+      max-width: 1760px;
+      min-height: auto;
+      margin: auto 0;
+      gap: 18px;
     }
 
     .topbar {
-      min-height: 60px;
-      padding: 8px 12px;
+      min-height: 80px;
+      padding: 14px 22px;
+      border-radius: 22px;
+    }
+
+    .brand {
+      gap: 13px;
     }
 
     .brand-mark {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+    }
+
+    .brand-copy h1 {
+      font-size: 20px;
     }
 
     .brand-copy p {
-      display: none;
+      font-size: 11.5px;
+    }
+
+    .top-status {
+      gap: 9px;
+    }
+
+    .run-state {
+      padding: 9px 14px;
+      font-size: 13.5px;
+      gap: 8px;
+    }
+
+    .run-dot {
+      width: 9px;
+      height: 9px;
+    }
+
+    .cpu-chip {
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      gap: 6px;
+    }
+
+    .cpu-chip .icon {
+      width: 15px;
+      height: 15px;
+    }
+
+    .cpu-chip strong {
+      font-size: 15px;
+    }
+
+    .cpu-chip .cpu-unit {
+      font-size: 10.5px;
+    }
+
+    .obs-top-btn {
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      gap: 6px;
+    }
+
+    .obs-top-btn .icon {
+      width: 15px;
+      height: 15px;
+    }
+
+    .top-switch {
+      padding: 7px 11px;
+      border-radius: 14px;
+      gap: 9px;
+    }
+
+    .top-switch-label {
+      font-size: 12.5px;
+    }
+
+    .toggle {
+      width: 44px;
+      height: 25px;
+    }
+
+    .toggle-thumb {
+      width: 19px;
+      height: 19px;
+    }
+
+    .toggle[aria-checked="true"] .toggle-thumb {
+      transform: translateX(19px);
+    }
+
+    .mode-badge {
+      min-width: 164px;
+      max-width: 240px;
+      min-height: 50px;
+      padding: 8px 30px 8px 16px;
+      border-radius: 15px;
+    }
+
+    .mode-badge-caption {
+      font-size: 10.5px;
+    }
+
+    .mode-badge strong {
+      font-size: 16px;
+    }
+
+    .pause-btn {
+      min-width: 164px;
+      max-width: 240px;
+      min-height: 50px;
+      height: 50px;
+      padding: 0 18px;
+      border-radius: 15px;
+      font-size: 16px;
+      gap: 8px;
+    }
+
+    .pause-btn .icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .level-grid {
+      gap: 16px;
     }
 
     .level-card {
-      padding: 12px 13px 9px;
+      padding: 18px 22px 15px;
+      border-radius: 22px;
+    }
+
+    .level-identity {
+      gap: 12px;
     }
 
     .level-icon {
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+    }
+
+    .level-icon .icon {
+      width: 21px;
+      height: 21px;
+    }
+
+    .level-heading {
+      gap: 8px;
+    }
+
+    .level-heading h2 {
+      font-size: 15.5px;
+    }
+
+    .role-chip,
+    .status-pill {
+      height: 23px;
+      padding: 0 10px;
+      font-size: 11.5px;
+    }
+
+    .device-btn,
+    .device-name {
+      font-size: 13px;
+    }
+
+    .device-caret {
+      width: 14px;
+      height: 14px;
+    }
+
+    .db-value {
+      font-size: 32px;
+    }
+
+    .db-value.is-silent {
+      font-size: 27px;
+    }
+
+    .db-unit {
+      font-size: 11px;
     }
 
     .meter {
-      margin-top: 9px;
-    }
-
-    .level-foot {
-      margin-top: 4px;
+      height: 18px;
+      margin-top: 16px;
     }
 
     .meter-ticks {
-      margin-top: 2px;
+      margin-top: 5px;
+      font-size: 10.5px;
+    }
+
+    .level-foot {
+      margin-top: 7px;
+    }
+
+    .level-stat {
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .level-stat-dot {
+      width: 5px;
+      height: 5px;
+    }
+
+    .modes-section {
+      flex: 0 0 auto;
+      max-height: none;
+      gap: 12px;
+    }
+
+    .section-heading h2 {
+      font-size: 18px;
+    }
+
+    .section-heading p {
+      margin-top: 3px;
+      font-size: 12px;
+    }
+
+    .switch-state {
+      padding: 6px 13px;
+      font-size: 12px;
+    }
+
+    .mode-grid {
+      gap: 16px;
     }
 
     .mode-card {
-      padding: 12px 13px;
+      padding: 20px 22px 20px;
+      border-radius: 22px;
+    }
+
+    .mode-name {
+      font-size: 19px;
+    }
+
+    html[lang="en"] .mode-top {
+      min-height: 46px;
+    }
+
+    html[lang="en"] .mode-name {
+      font-size: 17.5px;
+    }
+
+    .mode-badges {
+      max-width: none;
+      gap: 6px;
+    }
+
+    .badge {
+      height: 22px;
+      padding: 0 9px;
+      font-size: 10.5px;
     }
 
     .metrics {
-      margin-top: 10px;
-      padding-top: 9px;
-      gap: 5px;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 15px;
+    }
+
+    .metric {
+      grid-template-columns: 72px minmax(0, 1fr) 26px;
+      gap: 10px;
+    }
+
+    html[lang="en"] .metric {
+      grid-template-columns: 104px minmax(0, 1fr) 26px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+    }
+
+    html[lang="en"] .metric-label {
+      font-size: 11.5px;
+    }
+
+    .metric-cells {
+      gap: 4px;
+    }
+
+    .metric-cell {
+      height: 8px;
+    }
+
+    .metric-score {
+      font-size: 10px;
+    }
+
+    .mode-fit {
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .fit-label {
+      font-size: 10.5px;
+    }
+
+    .fit-tags {
+      gap: 7px;
+    }
+
+    .fit-tag {
+      height: 23px;
+      padding: 0 10px;
+      font-size: 11.5px;
     }
 
     .why {
-      padding-top: 10px;
+      padding-top: 18px;
+    }
+
+    .why-label {
+      font-size: 10.5px;
     }
 
     .why-copy {
-      font-size: 10.8px;
-      line-height: 1.5;
+      margin-top: 6px;
+      font-size: 13.5px;
+      line-height: 1.68;
+    }
+
+    .stats {
+      gap: 14px;
     }
 
     .stat-card {
-      min-height: 66px;
-      padding: 8px 11px;
+      min-height: 94px;
+      padding: 14px 18px 13px;
+      border-radius: 19px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      gap: 7px;
+    }
+
+    .stat-label::before {
+      width: 6px;
+      height: 6px;
+    }
+
+    .stat-value-row {
+      margin-top: 4px;
+      gap: 5px;
     }
 
     .stat-value {
-      font-size: 17px;
+      font-size: 25px;
+    }
+
+    .stat-unit {
+      font-size: 11px;
+    }
+
+    .stat-note {
+      margin-top: 2px;
+      font-size: 11.5px;
     }
 
     .hint-bar {
-      min-height: 20px;
+      min-height: 30px;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .hint-pill {
+      padding: 4px 10px;
+      font-size: 10.5px;
+      gap: 5px;
+    }
+
+    .hint-pill .icon {
+      width: 12px;
+      height: 12px;
+    }
+
+    .hint-action {
+      padding: 6px 14px;
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .hint-action .icon {
+      width: 13px;
+      height: 13px;
     }
   }
 
-  @media (max-height: 700px) {
-    body {
-      overflow-y: auto;
-      place-items: start center;
+  @media (min-width: 2200px) and (min-height: 960px) {
+    .window-bar {
+      height: 44px;
+      padding: 0 18px 0 24px;
+    }
+
+    .window-btn {
+      width: 34px;
+      height: 34px;
+    }
+
+    html.has-window-chrome .offline-overlay {
+      top: 44px;
+    }
+
+    .app-shell {
+      padding: 8px 40px 26px;
     }
 
     .app {
-      height: auto;
-      min-height: 100dvh;
+      max-width: 2120px;
+      gap: 22px;
+    }
+
+    .topbar {
+      min-height: 88px;
+      padding: 16px 26px;
+      border-radius: 24px;
+    }
+
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+    }
+
+    .brand-copy h1 {
+      font-size: 22px;
+    }
+
+    .brand-copy p {
+      font-size: 12.5px;
+    }
+
+    .top-status {
+      gap: 11px;
+    }
+
+    .run-state {
+      padding: 10px 16px;
+      font-size: 14.5px;
+    }
+
+    .cpu-chip,
+    .obs-top-btn {
+      padding: 10px 15px;
+      font-size: 13.5px;
+    }
+
+    .cpu-chip strong {
+      font-size: 16.5px;
+    }
+
+    .top-switch {
+      padding: 8px 13px;
+      gap: 10px;
+    }
+
+    .top-switch-label {
+      font-size: 13.5px;
+    }
+
+    .mode-badge,
+    .pause-btn {
+      min-width: 184px;
+      min-height: 54px;
+      height: 54px;
+      border-radius: 16px;
+    }
+
+    .mode-badge strong,
+    .pause-btn {
+      font-size: 17px;
+    }
+
+    .level-grid,
+    .mode-grid {
+      gap: 20px;
+    }
+
+    .level-card {
+      padding: 22px 26px 18px;
+      border-radius: 24px;
+    }
+
+    .level-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+    }
+
+    .level-heading h2 {
+      font-size: 17px;
+    }
+
+    .device-btn,
+    .device-name {
+      font-size: 14px;
+    }
+
+    .db-value {
+      font-size: 36px;
+    }
+
+    .db-value.is-silent {
+      font-size: 30px;
+    }
+
+    .meter {
+      height: 20px;
+      margin-top: 18px;
+    }
+
+    .level-stat {
+      font-size: 13px;
+    }
+
+    .section-heading h2 {
+      font-size: 20px;
+    }
+
+    .section-heading p,
+    .switch-state {
+      font-size: 13px;
+    }
+
+    .mode-card {
+      padding: 24px 26px 24px;
+      border-radius: 24px;
+    }
+
+    .mode-name {
+      font-size: 21px;
+    }
+
+    html[lang="en"] .mode-name {
+      font-size: 19px;
+    }
+
+    .badge {
+      height: 24px;
+      padding: 0 11px;
+      font-size: 11.5px;
+    }
+
+    .metrics {
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 18px;
+    }
+
+    .metric {
+      grid-template-columns: 80px minmax(0, 1fr) 30px;
+      gap: 12px;
+    }
+
+    html[lang="en"] .metric {
+      grid-template-columns: 114px minmax(0, 1fr) 30px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+    }
+
+    .metric-cell {
+      height: 9px;
+    }
+
+    .metric-score {
+      font-size: 11px;
+    }
+
+    .mode-fit {
+      gap: 9px;
+      margin-top: 18px;
+    }
+
+    .fit-label,
+    .why-label {
+      font-size: 11.5px;
+    }
+
+    .fit-tag {
+      height: 26px;
+      padding: 0 12px;
+      font-size: 12.5px;
+    }
+
+    .why {
+      padding-top: 20px;
+    }
+
+    .why-copy {
+      margin-top: 7px;
+      font-size: 14.8px;
+      line-height: 1.72;
+    }
+
+    .stats {
+      gap: 18px;
+    }
+
+    .stat-card {
+      min-height: 108px;
+      padding: 16px 22px 15px;
+      border-radius: 21px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+    }
+
+    .stat-value {
+      font-size: 29px;
+    }
+
+    .stat-unit {
+      font-size: 12px;
+    }
+
+    .stat-note {
+      font-size: 12.5px;
+    }
+
+    .hint-bar {
+      font-size: 14px;
+    }
+
+    .hint-pill {
+      padding: 5px 11px;
+      font-size: 11.5px;
+    }
+
+    .hint-action {
+      padding: 7px 16px;
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 1120px) {
+    .top-status {
       justify-content: flex-start;
+      margin-left: 0;
+    }
+
+    .level-grid.is-four-up {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mode-top {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+
+    .mode-badges {
+      max-width: none;
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 1020px) {
+    .modes-section {
+      flex: 0 0 auto;
+      max-height: none;
+    }
+
+    .mode-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 840px) {
+    .app-shell {
+      padding: 2px 12px 12px;
+    }
+
+    .level-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hint-bar {
+      flex-wrap: wrap;
+    }
+
+    .hint-bar p {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .level-grid,
+    .level-grid.is-four-up,
+    .mode-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -3014,6 +3686,14 @@
     font-size: 9.5px;
     line-height: 1.15;
     white-space: normal;
+  }
+
+  html[lang="en"] .mode-top {
+    min-height: 40px;
+  }
+
+  html[lang="en"] .mode-name {
+    font-size: 14.5px;
   }
 
   /* 英文电平卡：标题与角色/状态标签允许换行，避免 4 列或窄窗时压住右侧读数 */
@@ -3057,6 +3737,47 @@
     html[lang="en"] .mode-badges {
       max-width: none;
       justify-content: flex-start;
+    }
+  }
+
+  @media (min-width: 1600px) and (min-height: 880px) {
+    html[lang="en"] .top-status {
+      gap: 9px;
+      row-gap: 9px;
+    }
+
+    html[lang="en"] .metric {
+      grid-template-columns: 108px minmax(0, 1fr) 26px;
+    }
+
+    html[lang="en"] .metric-label {
+      font-size: 11.5px;
+    }
+
+    html[lang="en"] .mode-top {
+      min-height: 46px;
+    }
+
+    html[lang="en"] .mode-name {
+      font-size: 17.5px;
+    }
+  }
+
+  @media (min-width: 2200px) and (min-height: 960px) {
+    html[lang="en"] .metric {
+      grid-template-columns: 120px minmax(0, 1fr) 30px;
+    }
+
+    html[lang="en"] .metric-label {
+      font-size: 12.5px;
+    }
+
+    html[lang="en"] .mode-top {
+      min-height: 50px;
+    }
+
+    html[lang="en"] .mode-name {
+      font-size: 19.5px;
     }
   }
 </style>
@@ -3114,23 +3835,22 @@
   </symbol>
 </svg>
 
-<div class="window-top-strip" id="windowTopStrip" aria-hidden="true"></div>
-
-<div class="app" id="app">
-
-  <div class="window-bar" id="windowBar">
-    <div class="window-actions" role="group" aria-label="窗口控制">
-      <button class="window-btn" id="winMinimize" type="button" aria-label="最小化" title="最小化">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
-      </button>
-      <button class="window-btn" id="winMaximize" type="button" aria-label="最大化" title="最大化">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
-      </button>
-      <button class="window-btn window-btn-close" id="winClose" type="button" aria-label="隐藏到托盘" title="隐藏到托盘">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
-      </button>
-    </div>
+<div class="window-bar" id="windowBar">
+  <div class="window-actions" role="group" aria-label="窗口控制">
+    <button class="window-btn" id="winMinimize" type="button" aria-label="最小化" title="最小化">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+    </button>
+    <button class="window-btn" id="winMaximize" type="button" aria-label="最大化" title="最大化">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+    </button>
+    <button class="window-btn window-btn-close" id="winClose" type="button" aria-label="隐藏到托盘" title="隐藏到托盘">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+    </button>
   </div>
+</div>
+
+<div class="app-shell" id="appShell">
+<div class="app" id="app">
 
   <header class="topbar">
     <div class="brand" id="brandAbout" role="button" tabindex="0" aria-label="关于 VoiceAec" title="关于 VoiceAec：版本、开源许可与项目链接">
@@ -3173,7 +3893,7 @@
         </button>
       </div>
 
-      <div class="top-switch" id="pinDefaultField" data-enabled="false" title="开机时把系统默认麦克风钉回虚拟麦克风（CABLE Output），钉回后不再检测；暂停处理时不纠偏">
+      <div class="top-switch" id="pinDefaultField" data-enabled="false" title="保持系统默认麦克风为虚拟麦克风（CABLE Output）：开机自动切回，被其他软件改走也会立即改回；不轮询、几乎零占用。想自己换默认麦克风时关掉此开关">
         <span class="top-switch-label">固定默认麦克风</span>
         <button class="toggle" id="pinDefaultToggle" type="button" role="switch" aria-checked="false" aria-label="固定默认麦克风，正在读取" disabled>
           <span class="toggle-thumb" aria-hidden="true"></span>
@@ -3739,6 +4459,7 @@
   </footer>
 
 </div>
+</div>
 
 <dialog class="obs-dialog" id="obsPluginDialog" aria-labelledby="obsPluginTitle">
   <div class="obs-dialog-head">
@@ -3912,8 +4633,7 @@
     winMinimize: $('winMinimize'),
     winMaximize: $('winMaximize'),
     winClose: $('winClose'),
-    windowBar: $('windowBar'),
-    windowTopStrip: $('windowTopStrip')
+    windowBar: $('windowBar')
   };
 
   // 无边框窗口：只在 WebView2 里显示自绘窗口控制，局域网浏览器隐藏。
@@ -3960,7 +4680,7 @@
     '开启第二参考': 'Enable second reference',
     '开机自启': 'Start with Windows',
     '固定默认麦克风': 'Pin default mic',
-    '开机时把系统默认麦克风钉回虚拟麦克风（CABLE Output），钉回后不再检测；暂停处理时不纠偏': 'Pin the system default microphone back to the virtual one (CABLE Output) at boot; stops checking once pinned; not enforced while paused',
+    '保持系统默认麦克风为虚拟麦克风（CABLE Output）：开机自动切回，被其他软件改走也会立即改回；不轮询、几乎零占用。想自己换默认麦克风时关掉此开关': 'Keep the system default microphone on the virtual one (CABLE Output): pinned at boot and restored immediately if another app switches it; no polling, negligible overhead. Turn this off to choose another default microphone yourself.',
     '当前模式': 'Current mode',
     '均衡模式': 'Balanced mode',
     '暂停并静音': 'Pause & mute',
@@ -4895,32 +5615,23 @@
     const anchor = state.menuAnchor || pickers[key].btn;
     if (!anchor) return;
 
-    // The panel and overlays are zoomed on large windows, so compute the menu
-    // geometry in the zoomed panel's local coordinate space (visual / scale).
-    const scale = panelScale > 0 ? panelScale : 1;
     const rect = anchor.getBoundingClientRect();
-    const localRect = {
-      left: rect.left / scale,
-      right: rect.right / scale,
-      top: rect.top / scale,
-      bottom: rect.bottom / scale,
-      width: rect.width / scale
-    };
-    const vw = window.innerWidth / scale;
-    const vh = window.innerHeight / scale;
-    const width = Math.min(Math.max(localRect.width + 90, 360), 460, Math.max(280, vw - 24));
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(Math.max(rect.width + 90, 360), 460, Math.max(260, vw - 24));
     els.deviceMenu.style.width = `${Math.round(width)}px`;
 
     const height = els.deviceMenu.offsetHeight;
-    let left = localRect.left - 6;
-    if (localRect.width > width + 20) {
-      left = localRect.left + (localRect.width - width) / 2;
+    let left = rect.left - 6;
+    if (rect.width > width + 20) {
+      left = rect.left + (rect.width - width) / 2;
     }
     left = clamp(left, 12, Math.max(12, vw - width - 12));
 
-    const fitsBelow = localRect.bottom + 8 + height <= vh - 12;
-    let top = fitsBelow ? localRect.bottom + 8 : localRect.top - height - 8;
-    top = clamp(top, 12, Math.max(12, vh - height - 12));
+    const topMargin = hasWindowChrome ? 44 : 12;
+    const fitsBelow = rect.bottom + 8 + height <= vh - 12;
+    let top = fitsBelow ? rect.bottom + 8 : rect.top - height - 8;
+    top = clamp(top, topMargin, Math.max(topMargin, vh - height - 12));
 
     els.deviceMenu.dataset.placement = fitsBelow ? 'bottom' : 'top';
     els.deviceMenu.style.left = `${Math.round(left)}px`;
@@ -5871,7 +6582,6 @@
   async function installVbCable() {
     if (state.cableBusy) return;
     state.cableBusy = true;
-    const label = els.cableInstall.textContent;
     els.cableInstall.disabled = true;
     els.cableRecheck.disabled = true;
     setText(els.cableInstall, '正在安装…');
@@ -5899,14 +6609,13 @@
       state.cableBusy = false;
       els.cableInstall.disabled = false;
       els.cableRecheck.disabled = false;
-      setText(els.cableInstall, label);
+      setText(els.cableInstall, '一键安装虚拟声卡');
     }
   }
 
   async function recheckDevices() {
     if (state.cableBusy) return;
     els.cableRecheck.disabled = true;
-    const label = els.cableRecheck.textContent;
     setText(els.cableRecheck, '检测中…');
     try {
       const response = await fetchWithTimeout('/api/recheck', {
@@ -5919,7 +6628,7 @@
       showToast(`重新检测失败：${error.message || '请重试'}`, 'error');
     } finally {
       els.cableRecheck.disabled = false;
-      setText(els.cableRecheck, label);
+      setText(els.cableRecheck, '重新检测');
       void pollStatus();
     }
   }
@@ -6305,15 +7014,29 @@
     void changePinDefault();
   });
   els.pauseOutput.addEventListener('click', () => { void changePaused(); });
+  function openDialog(dialog) {
+    if (!dialog || dialog.open) return;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+  }
+
+  function enableBackdropClose(dialog) {
+    if (!dialog) return;
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
   els.obsOpen.addEventListener('click', () => {
-    els.obsDialog.showModal(); void refreshObsPlugin();
+    openDialog(els.obsDialog);
+    void refreshObsPlugin();
   });
   els.obsClose.addEventListener('click', () => els.obsDialog.close());
   els.obsDialog.addEventListener('close', () => window.clearTimeout(state.obsTimer));
+  enableBackdropClose(els.obsDialog);
   els.obsInstall.addEventListener('click', () => { void changeObsPlugin('install'); });
   els.obsUninstall.addEventListener('click', () => { void changeObsPlugin('uninstall'); });
   els.obsRefresh.addEventListener('click', () => { void refreshObsPlugin(); });
-  function openAbout() { els.aboutDialog.showModal(); }
+  function openAbout() { openDialog(els.aboutDialog); }
   els.brandAbout.addEventListener('click', openAbout);
   els.brandAbout.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -6321,6 +7044,7 @@
     openAbout();
   });
   els.aboutClose.addEventListener('click', () => els.aboutDialog.close());
+  enableBackdropClose(els.aboutDialog);
   if (els.aboutLang) els.aboutLang.addEventListener('click', () => { void changeLanguage(); });
   if (els.winMinimize) els.winMinimize.addEventListener('click', () => postWindowCommand('window-minimize'));
   if (els.winMaximize) els.winMaximize.addEventListener('click', () => postWindowCommand('window-maximize'));
@@ -6330,37 +7054,11 @@
     void copyLanAddress();
   });
 
-  // 自绘标题条：单击拖动 = 原生窗口移动（最大化时会先还原，贴边吸附也由系统处理），
-  // 双击 = 最大化/还原；拖动超过阈值才触发，避免吃掉双击。
-  // window-top-strip 盖住 .app 居中后顶部多出来的同色空条，层级在内容之下。
-  let windowDragStart = null;
-  const dragSurfaces = [els.windowBar, els.windowTopStrip].filter(Boolean);
-  if (dragSurfaces.length) {
-    for (const surface of dragSurfaces) {
-      surface.addEventListener('mousedown', (event) => {
-        if (event.button !== 0 || event.target.closest('.window-btn')) return;
-        windowDragStart = { x: event.screenX, y: event.screenY };
-      });
-      surface.addEventListener('dblclick', (event) => {
-        if (event.target.closest('.window-btn')) return;
-        postWindowCommand('window-maximize');
-      });
-    }
-    window.addEventListener('mousemove', (event) => {
-      if (!windowDragStart) return;
-      const dx = event.screenX - windowDragStart.x;
-      const dy = event.screenY - windowDragStart.y;
-      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
-      windowDragStart = null;
-      postWindowCommand('window-drag-start');
-    });
-    window.addEventListener('mouseup', () => { windowDragStart = null; });
-  }
   if (els.aboutLogo && els.brandIcon) els.aboutLogo.src = els.brandIcon.src;
   els.soundSettings.addEventListener('click', () => { void openSoundSettings(); });
   els.cableInstall.addEventListener('click', () => { void installVbCable(); });
   els.cableRecheck.addEventListener('click', () => { void recheckDevices(); });
-  window.addEventListener('voiceaec:about', () => els.aboutDialog.showModal());
+  window.addEventListener('voiceaec:about', openAbout);
 
   function setPanelVisible(visible) {
     state.panelVisible = visible;
@@ -6372,6 +7070,9 @@
 
   function updateWindowState(maximized) {
     state.windowMaximized = Boolean(maximized);
+    if (document.documentElement) {
+      document.documentElement.classList.toggle('is-maximized', state.windowMaximized);
+    }
     if (!els.winMaximize) return;
     const label = state.windowMaximized ? '还原' : '最大化';
     setAttr(els.winMaximize, 'aria-label', label);
@@ -6384,7 +7085,7 @@
   window.chrome?.webview?.addEventListener('message', (event) => {
     if (typeof event.data?.panelVisible === 'boolean') setPanelVisible(event.data.panelVisible);
     if (typeof event.data?.windowMaximized === 'boolean') updateWindowState(event.data.windowMaximized);
-    if (event.data?.about) els.aboutDialog.showModal();
+    if (event.data?.about) openAbout();
     if (event.data?.deviceChanged) scheduleDeviceRefresh();
   });
 
@@ -6400,37 +7101,6 @@
     }
   });
 
-  // ── 大窗口 / 全屏适配：按可用空间等比放大面板，保持 1248×860 的设计比例 ──
-  const PANEL_DESIGN_WIDTH = 1248;
-  const PANEL_DESIGN_HEIGHT = 860;
-  const PANEL_MAX_SCALE = 2;
-  let panelScale = 1;
-  function panelZoomTargets() {
-    return [els.app, els.obsDialog, els.aboutDialog, els.deviceMenu].filter(Boolean);
-  }
-  function fitPanelScale() {
-    const app = els.app;
-    if (!app) return;
-    const viewportWidth = Number(window.innerWidth);
-    const viewportHeight = Number(window.innerHeight);
-    if (!Number.isFinite(viewportWidth) || !Number.isFinite(viewportHeight)
-      || viewportWidth <= 0 || viewportHeight <= 0) {
-      panelScale = 1;
-      panelZoomTargets().forEach((element) => { element.style.zoom = '1'; });
-      return;
-    }
-    const availableWidth = Math.max(320, viewportWidth - 24);
-    const availableHeight = Math.max(240, viewportHeight - 24);
-    const rawScale = Math.min(
-      availableWidth / PANEL_DESIGN_WIDTH,
-      availableHeight / PANEL_DESIGN_HEIGHT,
-      PANEL_MAX_SCALE
-    );
-    panelScale = Math.max(1, Math.floor(rawScale * 1000) / 1000);
-    panelZoomTargets().forEach((element) => { element.style.zoom = String(panelScale); });
-    if (state.openMenuKey) positionDeviceMenu();
-  }
-
   function init() {
     updateHint(HINT_PLACEHOLDER);
     refreshControls();
@@ -6440,10 +7110,6 @@
 
   // 首屏绘制前同步应用初始语言，避免中文闪烁
   applyLanguage(readInitialLang(), { rerender: false });
-
-  // 首次打开及窗口尺寸变化（含最大化 / 全屏）时适配面板缩放
-  fitPanelScale();
-  window.addEventListener('resize', fitPanelScale);
 
   init();
 })();

@@ -133,12 +133,17 @@ internal sealed class CaptureSession : IDisposable
             if (Volatile.Read(ref disposed) != 0 || args.BytesRecorded == 0) return;
             provider.AddSamples(args.Buffer, 0, args.BytesRecorded);
             int count;
+            var totalWritten = 0;
             do
             {
                 count = resampler.Read(scratch, 0, scratch.Length);
-                if (count > 0) destination.Write(scratch, count);
+                if (count > 0)
+                {
+                    destination.Write(scratch, count);
+                    totalWritten += count;
+                }
             } while (count > 0);
-            onSamples?.Invoke();
+            if (totalWritten > 0) onSamples?.Invoke();
         }
     }
 

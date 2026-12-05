@@ -11,6 +11,7 @@
     <Compile Include="..\StartupMicPin.cs" Link="StartupMicPin.cs" />
     <Compile Include="..\SampleRing.cs" Link="SampleRing.cs" />
     <Compile Include="..\RuntimeSupport.cs" Link="RuntimeSupport.cs" />
+    <Compile Include="..\LocalHttpServer.cs" Link="LocalHttpServer.cs" />
     <Compile Include="..\UiText.cs" Link="UiText.cs" />
     <Compile Include="..\ObsPluginInstaller.cs" Link="ObsPluginInstaller.cs" />
   </ItemGroup>

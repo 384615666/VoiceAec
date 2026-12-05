@@ -51,5 +51,29 @@ internal static class StartupMicPinTests
         correct.TryPin(false, false);
         correct.TryPin(true, false);
         Check(alreadyDefault == 1, "already-correct defaults finish the startup session immediately");
+
+        // 外部程序把默认输入改走:Rearm 允许再钉一次(事件驱动,不是轮询)
+        var rearmCalls = 0;
+        var rearm = new StartupMicPin(true, () => { rearmCalls++; return true; });
+        rearm.TryPin(false, false);
+        rearm.TryPin(true, false);
+        Check(rearmCalls == 1, "completed pin ignores ordinary notifications");
+        rearm.Rearm();
+        rearm.TryPin(true, false);
+        Check(rearmCalls == 2, "rearm pins again after an external default change");
+        rearm.Rearm();
+        rearm.SetEnabled(false);
+        rearm.Rearm();
+        rearm.TryPin(true, false);
+        Check(rearmCalls == 2, "rearm respects a disabled pin");
+
+        // Rearm 同时刷新轮询预算,避免事件丢失后永远不再尝试
+        var budgetCalls = 0;
+        var budget = new StartupMicPin(true, () => { budgetCalls++; return false; });
+        for (var i = 0; i < 30; i++) budget.TryPin(false, false);
+        Check(budgetCalls == 30, "budget exhausted before rearm");
+        budget.Rearm();
+        for (var i = 0; i < 30; i++) budget.TryPin(false, false);
+        Check(budgetCalls == 60, "rearm refreshes the retry budget");
     }
 }

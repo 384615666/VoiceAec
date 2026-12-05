@@ -136,38 +136,44 @@ string ModelLabel(string m) => m switch
 
 if (argsList.Contains("--list"))
 {
-    var enumDevices = new MMDeviceEnumerator();
+    using var listEnum = new MMDeviceEnumerator();
     Console.WriteLine(UiText.S("== 采集设备 ==", "== Capture =="));
-    foreach (var d in enumDevices.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
-        Console.WriteLine($"  {d.FriendlyName}");
+    foreach (var d in listEnum.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+        using (d) Console.WriteLine($"  {d.FriendlyName}");
     Console.WriteLine(UiText.S("== 播放设备 ==", "== Render =="));
-    foreach (var d in enumDevices.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
-        Console.WriteLine($"  {d.FriendlyName}");
+    foreach (var d in listEnum.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+        using (d) Console.WriteLine($"  {d.FriendlyName}");
     return 0;
 }
 
-// ── 局域网面板:只枚举私有 IPv4,优先 192.168.x.x ─────────────────────
+// ── 局域网面板:默认关闭(仅 127.0.0.1 回环,绝不触发 Windows 防火墙);
+//    仅在显式传 --lan 或配置 lan=1 时启用,且 --no-lan 优先禁用 ─────────
+var lanRequested = !argsList.Contains("--no-lan")
+    && (argsList.Contains("--lan") || cfg.GetValueOrDefault("lan") == "1");
 var lanAddresses = new List<IPAddress>();
-try
+if (lanRequested)
 {
-    foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+    try
     {
-        if (nic.OperationalStatus != OperationalStatus.Up) continue;
-        if (nic.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
-        foreach (var unicast in nic.GetIPProperties().UnicastAddresses)
+        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
         {
-            var address = unicast.Address;
-            if (address.AddressFamily == AddressFamily.InterNetwork && LocalApiPolicy.IsPrivate(address))
-                lanAddresses.Add(address);
+            if (nic.OperationalStatus != OperationalStatus.Up) continue;
+            if (nic.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
+            foreach (var unicast in nic.GetIPProperties().UnicastAddresses)
+            {
+                var address = unicast.Address;
+                if (address.AddressFamily == AddressFamily.InterNetwork && LocalApiPolicy.IsPrivate(address))
+                    lanAddresses.Add(address);
+            }
         }
     }
+    catch (Exception ex) { Console.Error.WriteLine($"[lan] enumerate: {ex.Message}"); }
 }
-catch (Exception ex) { Console.Error.WriteLine($"[lan] enumerate: {ex.Message}"); }
 lanAddresses = lanAddresses.Distinct().ToList();
 var primaryLan = lanAddresses
     .OrderBy(a => a.GetAddressBytes()[0] == 192 ? 0 : a.GetAddressBytes()[0] == 10 ? 1 : 2)
     .FirstOrDefault();
-var lanEnabled = !argsList.Contains("--no-lan") && primaryLan != null;
+var lanEnabled = lanRequested && primaryLan != null;
 
 // Acquire before loading models or opening audio devices. A second launch
 // only wakes the primary UI, and cannot mix a second signal into VB-CABLE.
@@ -178,16 +184,21 @@ var micSub = HasArg("--mic") ? Arg("--mic", "") : cfg.GetValueOrDefault("mic", "
 var refSub = HasArg("--ref") ? Arg("--ref", "") : cfg.GetValueOrDefault("ref", "");
 var ref2Sub = HasArg("--ref2") ? Arg("--ref2", "") : cfg.GetValueOrDefault("ref2", "");
 var outSub = HasArg("--out") ? Arg("--out", "") : cfg.GetValueOrDefault("out", "");
-var threads = int.Parse(Arg("--threads", "2"));
+var threads = int.TryParse(Arg("--threads", "2"), out var parsedThreads) ? Math.Clamp(parsedThreads, 1, 16) : 2;
 var startMode = Arg("--model", cfg.GetValueOrDefault("model", "v1.2"));
 var startModeFromConfig = !HasArg("--model");
-var port = int.Parse(Arg("--port", "8765"));
+var port = int.TryParse(Arg("--port", "8765"), out var parsedPort) && parsedPort >= 1024 && parsedPort <= 65520 ? parsedPort : 8765;
 var noBrowser = argsList.Contains("--nobrowser");
 var trayMode = argsList.Contains("--tray");     // 后台托盘运行：隐藏控制台 + 不开浏览器
 var keepConsole = argsList.Contains("--console"); // 调试：保留控制台窗口
 var paused = argsList.Contains("--start-paused") || cfg.GetValueOrDefault("paused") == "1" ? 1 : 0;
-// 把系统默认输入固定为虚拟麦克风(CABLE Output),开机后自动纠偏;0=不固定
+// 把系统默认输入保持为虚拟麦克风(CABLE Output);0=不管
+var cableEndpointId = "";   // TryPinDefaultMic 最近一次找到的 CABLE Output 端点 ID
 var defaultMicPin = new StartupMicPin(cfg.GetValueOrDefault("pinDefaultMic", "1") != "0", TryPinDefaultMic);
+AppLog.Info($"start v{Assembly.GetEntryAssembly()!.GetName().Version?.ToString(3) ?? "dev"} pid={Environment.ProcessId} "
+    + $"boot={DateTime.Now.AddMilliseconds(-Environment.TickCount64):yyyy-MM-dd HH:mm:ss} "
+    + $"args=[{string.Join(' ', args)}] pin={defaultMicPin.Enabled} paused={paused} "
+    + $"cfg mic={cfg.GetValueOrDefault("mic", "")} ref={cfg.GetValueOrDefault("ref", "")} out={cfg.GetValueOrDefault("out", "")}");
 using var shutdown = new CancellationTokenSource();
 using var audioEnabled = new ManualResetEventSlim(paused == 0);
 if (trayMode) noBrowser = true;
@@ -198,18 +209,24 @@ if (!keepConsole && !argsList.Contains("--list"))
 Console.WriteLine("VoiceAec");
 Console.WriteLine($"  mic:{micSub}  ref:{refSub} + {ref2Sub}  out:{outSub}  threads:{threads}  mode:{startMode}");
 
-var enumerator = new MMDeviceEnumerator();
 MMDevice Find(DataFlow flow, string substring)
 {
-    var hits = enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active)
-        .Where(d => d.FriendlyName.Contains(substring, StringComparison.OrdinalIgnoreCase)).ToList();
-    if (hits.Count == 0)
+    using var devEnum = new MMDeviceEnumerator();
+    MMDevice? match = null;
+    foreach (var d in devEnum.EnumerateAudioEndPoints(flow, DeviceState.Active))
+    {
+        if (match == null && d.FriendlyName.Contains(substring, StringComparison.OrdinalIgnoreCase))
+            match = d;
+        else
+            d.Dispose();
+    }
+    if (match == null)
         throw new Exception(flow == DataFlow.Capture
             ? UiText.F("没有找到匹配「{0}」的可用采集设备（可用 --list 查看）",
                 "no active capture device matching '{0}' (use --list)", substring)
             : UiText.F("没有找到匹配「{0}」的可用播放设备（可用 --list 查看）",
                 "no active playback device matching '{0}' (use --list)", substring));
-    return hits[0];
+    return match;
 }
 
 // 智能默认:未配置时取系统默认通信麦克风 + 默认播放设备;输出必须是 CABLE Input
@@ -221,8 +238,8 @@ if (micSub.Length == 0)
 }
 if (refSub.Length == 0)
 {
-    try { refSub = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console).FriendlyName; }
-    catch { refSub = UiText.S("扬声器", "Speakers"); }
+    using var defaultRender = TryDefaultDevice(DataFlow.Render, Role.Console);
+    refSub = defaultRender?.FriendlyName ?? UiText.S("扬声器", "Speakers");
 }
 if (ref2Sub.Length == 0) ref2Sub = "none";
 if (outSub.Length == 0) outSub = "CABLE Input";
@@ -231,14 +248,21 @@ static string ShortName(string fn) => fn.Contains('(') ? fn[..fn.IndexOf('(')].T
 
 MMDevice? FindAny(string substring)
 {
-    var hits = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)
-        .Where(d => d.FriendlyName.Contains(substring, StringComparison.OrdinalIgnoreCase)).ToList();
-    if (hits.Count > 0) return hits[0];
-    var caps = enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active)
-        .Where(d => d.FriendlyName.Contains(substring, StringComparison.OrdinalIgnoreCase)).ToList();
-    return caps.Count > 0 ? caps[0]
-        : throw new Exception(UiText.F("没有找到匹配「{0}」的可用设备（可用 --list 查看）",
-            "no active device matching '{0}' (use --list)", substring));
+    using var devEnum = new MMDeviceEnumerator();
+    foreach (var flow in new[] { DataFlow.Render, DataFlow.Capture })
+    {
+        MMDevice? match = null;
+        foreach (var d in devEnum.EnumerateAudioEndPoints(flow, DeviceState.Active))
+        {
+            if (match == null && d.FriendlyName.Contains(substring, StringComparison.OrdinalIgnoreCase))
+                match = d;
+            else
+                d.Dispose();
+        }
+        if (match != null) return match;
+    }
+    throw new Exception(UiText.F("没有找到匹配「{0}」的可用设备（可用 --list 查看）",
+        "no active device matching '{0}' (use --list)", substring));
 }
 
 var micConfigured = HasArg("--mic") || cfg.ContainsKey("mic");
@@ -253,7 +277,11 @@ var devicesMissingNotice = false;
 
 MMDevice? TryDefaultDevice(DataFlow flow, Role role)
 {
-    try { return enumerator.GetDefaultAudioEndpoint(flow, role); }
+    try
+    {
+        using var devEnum = new MMDeviceEnumerator();
+        return devEnum.GetDefaultAudioEndpoint(flow, role);
+    }
     catch (Exception ex)
     {
         Console.WriteLine($"[audio] default {flow} device unavailable: {ex.Message}");
@@ -270,7 +298,8 @@ MMDevice? TryPhysicalMic()
     MMDevice? physical = null;
     try
     {
-        foreach (var endpoint in enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+        using var devEnum = new MMDeviceEnumerator();
+        foreach (var endpoint in devEnum.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
         {
             if (physical == null && !endpoint.FriendlyName.Contains("CABLE", StringComparison.OrdinalIgnoreCase))
                 physical = endpoint;
@@ -345,6 +374,10 @@ catch (Exception)
 
 var devicesMissing = micDevice == null || refDevice == null || outDevice == null;
 if (devicesMissing) devicesMissingNotice = true;
+AppLog.Info($"startup devices: mic={micDevice?.FriendlyName ?? "(none)"}{(micFallback ? " [fallback]" : "")} "
+    + $"ref={refDevice?.FriendlyName ?? "(none)"}{(refFallback ? " [fallback]" : "")} "
+    + $"ref2={ref2Device?.FriendlyName ?? "none"} "
+    + $"out={outDevice?.FriendlyName ?? "(none)"}{(outFallback ? " [fallback]" : "")}{(cableMissing ? " [cable missing]" : "")}");
 
 // Persist only real devices; a temporary fallback keeps the user's original
 // choice so it comes back when the device does.
@@ -459,10 +492,17 @@ string currentRef2 = ref2Device?.FriendlyName ?? "none", currentOut = outDevice?
 long hops = 0, passthroughs = 0, outUnderruns = 0, refTrims = 0, refZeroHops = 0;
 double micDb = -120, outDb = -120, refDb = -120;
 long refActiveTick = 0;
+long lastMicActivityTick = 0;
 
 CaptureSession StartCapture(MMDevice dev, SampleRing ring, string label)
 {
-    return new CaptureSession(dev, ring, target16k, label == "mic" ? () => inputReady.Set() : null);
+    return new CaptureSession(dev, ring, target16k, label == "mic"
+        ? () =>
+        {
+            Interlocked.Exchange(ref lastMicActivityTick, Environment.TickCount64);
+            inputReady.Set();
+        }
+        : null);
 }
 
 static double RmsDb(float[] buf)
@@ -477,7 +517,7 @@ CaptureSession? micCap = null, refCap = null, ref2Cap = null;
 WasapiOut? waveOut = null;
 // 通道死亡标记：仅表示"当前绑定的会话已停止出声"，自愈成功或用户换设备后清除
 bool micDead = false, refDead = false, ref2Dead = false, outDead = false;
-long micSilentSince = 0;
+bool micRecoverLogged = false, refRecoverLogged = false, ref2RecoverLogged = false, outRecoverLogged = false;
 
 // 守卫在会话所属线程回调，绝不拿 devSwitchLock（自愈会在持锁时 Dispose 旧会话，
 // 那里要 join 会话线程，等锁会死锁）；引用比较足够判断"还是当前绑定的那个会话"。
@@ -495,9 +535,9 @@ void GuardCapture(string label, CaptureSession session)
                 _ => ReferenceEquals(ref2Cap, session),
             };
             if (!alive) return;
-            if (label == "mic") micDead = true;
-            else if (label == "ref") refDead = true;
-            else ref2Dead = true;
+            if (label == "mic") Volatile.Write(ref micDead, true);
+            else if (label == "ref") Volatile.Write(ref refDead, true);
+            else Volatile.Write(ref ref2Dead, true);
             QueueRecovery();
         }
         catch { }
@@ -512,7 +552,7 @@ void GuardOutput(WasapiOut output)
         {
             if (Volatile.Read(ref paused) != 0) return;
             if (!ReferenceEquals(waveOut, output)) return;
-            outDead = true;
+            Volatile.Write(ref outDead, true);
             QueueRecovery();
         }
         catch { }
@@ -585,9 +625,14 @@ void ReplaceCapture(string name, DataFlow? flow, SampleRing ring, string label,
         device = freshDevice; capture = freshCapture; selected = freshName;
         DisposeAudio(oldCapture); DisposeAudio(oldDevice);
         ring.Clear();
-        if (label == "mic") micDead = false;
-        else if (label == "ref") refDead = false;
-        else ref2Dead = false;
+        if (label == "mic")
+        {
+            Volatile.Write(ref micDead, false);
+            micRecoverLogged = false;
+            Interlocked.Exchange(ref lastMicActivityTick, freshCapture != null ? Environment.TickCount64 : 0);
+        }
+        else if (label == "ref") { Volatile.Write(ref refDead, false); refRecoverLogged = false; }
+        else { Volatile.Write(ref ref2Dead, false); ref2RecoverLogged = false; }
     }
     catch { DisposeAudio(freshCapture); DisposeAudio(freshDevice); throw; }
 }
@@ -608,7 +653,8 @@ void ReplaceOutput(string name)
         var oldOutput = waveOut; var oldDevice = outDevice;
         waveOut = freshOutput; outDevice = freshDevice; currentOut = freshName;
         DisposeAudio(oldOutput); DisposeAudio(oldDevice);
-        outDead = false;
+        Volatile.Write(ref outDead, false);
+        outRecoverLogged = false;
     }
     catch { DisposeAudio(freshOutput); DisposeAudio(freshDevice); throw; }
 }
@@ -634,6 +680,7 @@ string SetPaused(bool value, bool persist = true)
     {
         if (value && Volatile.Read(ref paused) != 0) return "";
         if (!value && Volatile.Read(ref paused) == 0 && micCap != null) return "";
+        AppLog.Info($"pause: {(value ? "paused" : "resumed")} (persist={persist})");
         Volatile.Write(ref paused, 1);
         audioEnabled.Reset();
         if (value)
@@ -688,7 +735,12 @@ string SetPaused(bool value, bool persist = true)
             if (newRef2 != null) GuardCapture("ref2", newRef2);
             GuardOutput(newOutput);
             micCap = newMic; refCap = newRef; ref2Cap = newRef2; waveOut = newOutput;
-            micDead = refDead = ref2Dead = outDead = false;
+            Volatile.Write(ref micDead, false);
+            Volatile.Write(ref refDead, false);
+            Volatile.Write(ref ref2Dead, false);
+            Volatile.Write(ref outDead, false);
+            micRecoverLogged = refRecoverLogged = ref2RecoverLogged = outRecoverLogged = false;
+            Interlocked.Exchange(ref lastMicActivityTick, Environment.TickCount64);
             Volatile.Write(ref paused, 0);
             audioEnabled.Set();
             if (persist) PersistKey("paused", "0");
@@ -766,6 +818,9 @@ string SwitchDevices(string? micName, string? refName, string? ref2Name, string?
         }
         if (micDevice != null && refDevice != null && outDevice != null) devicesMissingNotice = false;
         if (changed) SaveCfg();
+        if (changed)
+            AppLog.Info($"devices: mic={currentMic} ref={currentRef} ref2={currentRef2} out={currentOut}");
+        if (errors.Count > 0) AppLog.Warn($"device switch failed: {string.Join("; ", errors)}");
         return errors.Count == 0 ? ""
             : UiText.S("设备切换失败: ", "Device switch failed: ") + string.Join(UiText.S("；", "; "), errors);
     }
@@ -796,33 +851,78 @@ void RecoverAudio(bool eventDriven)
         }
 
         // 兜底：就算 RecordingStopped 没触发（个别驱动会让采集线程卡住），
-        // 未暂停时麦克风环形缓冲持续 5 秒颗粒无收也算死亡。回采通道不适用——
-        // 系统静音时 loopback 本来就不出包。
-        void NoteSilence(ref long since, SampleRing ring, ref bool dead)
+        // 未暂停时麦克风连续 5 秒完全没有新采样写入才算死亡。
+        // 不能检查 micRing.BufferedBytes——健康状态下推理线程每 16ms 就把环形缓冲读空，
+        // 之前误查 BufferedBytes 导致正常麦克风每 8 秒被误杀重绑一次。
+        if (micCap != null && !Volatile.Read(ref micDead))
         {
-            if (ring.BufferedBytes >= HopBytes) { since = 0; return; }
-            if (since == 0) { since = Environment.TickCount64; return; }
-            if (Environment.TickCount64 - since > 5000) { dead = true; since = 0; }
+            var lastTick = Interlocked.Read(ref lastMicActivityTick);
+            if (lastTick != 0 && Environment.TickCount64 - lastTick > 5000)
+                Volatile.Write(ref micDead, true);
         }
-        if (micCap != null) NoteSilence(ref micSilentSince, micRing, ref micDead);
 
-        if (micDead && !string.IsNullOrEmpty(currentMic))
-            try { ReplaceCapture(currentMic, DataFlow.Capture, micRing, "mic", ref micDevice, ref micCap, ref currentMic, force: true); }
+        if (Volatile.Read(ref micDead) && !string.IsNullOrEmpty(currentMic))
+        {
+            if (!micRecoverLogged)
+            {
+                micRecoverLogged = true;
+                AppLog.Info($"recover: mic channel dead, rebinding {currentMic}");
+            }
+            try
+            {
+                ReplaceCapture(currentMic, DataFlow.Capture, micRing, "mic", ref micDevice, ref micCap, ref currentMic, force: true);
+                AppLog.Info($"recover: mic channel restored ({currentMic})");
+            }
             catch (Exception ex) { Console.Error.WriteLine($"[audio] recover mic: {ex.Message}"); }
-        if (refDead && !string.IsNullOrEmpty(currentRef))
-            try { ReplaceCapture(currentRef, null, refRing, "ref", ref refDevice, ref refCap, ref currentRef, force: true); }
+        }
+        if (Volatile.Read(ref refDead) && !string.IsNullOrEmpty(currentRef))
+        {
+            if (!refRecoverLogged)
+            {
+                refRecoverLogged = true;
+                AppLog.Info($"recover: ref channel dead, rebinding {currentRef}");
+            }
+            try
+            {
+                ReplaceCapture(currentRef, null, refRing, "ref", ref refDevice, ref refCap, ref currentRef, force: true);
+                AppLog.Info($"recover: ref channel restored ({currentRef})");
+            }
             catch (Exception ex) { Console.Error.WriteLine($"[audio] recover ref: {ex.Message}"); }
-        if (ref2Dead && !string.IsNullOrEmpty(currentRef2) && !currentRef2.Equals("none", StringComparison.OrdinalIgnoreCase))
-            try { ReplaceCapture(currentRef2, null, ref2Ring, "ref2", ref ref2Device, ref ref2Cap, ref currentRef2, force: true); }
+        }
+        if (Volatile.Read(ref ref2Dead) && !string.IsNullOrEmpty(currentRef2) && !currentRef2.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!ref2RecoverLogged)
+            {
+                ref2RecoverLogged = true;
+                AppLog.Info($"recover: ref2 channel dead, rebinding {currentRef2}");
+            }
+            try
+            {
+                ReplaceCapture(currentRef2, null, ref2Ring, "ref2", ref ref2Device, ref ref2Cap, ref currentRef2, force: true);
+                AppLog.Info($"recover: ref2 channel restored ({currentRef2})");
+            }
             catch (Exception ex) { Console.Error.WriteLine($"[audio] recover ref2: {ex.Message}"); }
-        if (outDead && !string.IsNullOrEmpty(currentOut))
-            try { ReplaceOutput(currentOut); }
+        }
+        if (Volatile.Read(ref outDead) && !string.IsNullOrEmpty(currentOut))
+        {
+            if (!outRecoverLogged)
+            {
+                outRecoverLogged = true;
+                AppLog.Info($"recover: output channel dead, rebinding {currentOut}");
+            }
+            try
+            {
+                ReplaceOutput(currentOut);
+                AppLog.Info($"recover: output channel restored ({currentOut})");
+            }
             catch (Exception ex) { Console.Error.WriteLine($"[audio] recover out: {ex.Message}"); }
+        }
     }
 }
 
-// 启动时纠偏一次:成功并核实全部角色后,本进程不再检测默认麦克风。
-// 前 30 轮兜底处理开机设备延迟就绪;之后只在设备通知时重试。暂停时不纠偏。
+// 默认输入守护:把三种默认采集角色都设为 CABLE Output。开机时前 30 轮兜底重试,
+// 之后只在被通知(插拔/默认设备变化)时动作——不轮询,平时零开销。
+// 默认设备被别的程序改走时由 DeviceChangeWatcher 重新武装并立刻钉回。暂停时不纠偏。
 bool TryPinDefaultMic()
 {
     // 独立枚举器,不与 HTTP/托盘的设备操作共享 COM 对象。
@@ -838,28 +938,44 @@ bool TryPinDefaultMic()
             cableName = endpoint.FriendlyName;
         }
     }
-    if (cableId == null) return false;
+    if (cableId == null)
+    {
+        AppLog.Info("pin: CABLE Output not available yet");
+        return false;
+    }
+    Volatile.Write(ref cableEndpointId, cableId);
 
+    var mismatched = new List<string>();
     bool AllRolesMatch()
     {
+        mismatched.Clear();
         try
         {
             foreach (var role in new[] { Role.Console, Role.Multimedia, Role.Communications })
             {
                 using var current = pinEnumerator.GetDefaultAudioEndpoint(DataFlow.Capture, role);
-                if (!string.Equals(current.ID, cableId, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!string.Equals(current.ID, cableId, StringComparison.OrdinalIgnoreCase))
+                    mismatched.Add($"{role}={current.FriendlyName}");
             }
-            return true;
+            return mismatched.Count == 0;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"pin: read default input failed: {ex.GetType().Name}: {ex.Message}");
+            return false;
+        }
     }
 
     if (AllRolesMatch()) return true;
+    // 默认输入被改走:记录是谁占着,再把三角色钉回虚拟麦
+    AppLog.Info($"pin: default input was {string.Join("; ", mismatched)}; setting {cableName}");
     if (DefaultMicPin.SetDefaultCapture(cableId) && AllRolesMatch())
     {
-        Console.WriteLine($"[default-mic] pinned: {cableName}; default checks stopped");
+        Console.WriteLine($"[default-mic] pinned: {cableName}");
+        AppLog.Info($"pin: set {cableName} for all capture roles");
         return true;
     }
+    AppLog.Warn("pin: SetDefaultEndpoint not confirmed; will retry");
     Console.Error.WriteLine("[default-mic] pin not confirmed; will retry");
     return false;
 }
@@ -1049,19 +1165,19 @@ object BuildStatus()
                 "No usable microphone or speaker was found, so processing is paused. Connect your devices, pick them in the panel, then click \"Resume processing & output\"."));
         // 运行期拔出：与启动期缺设备不同，通道自愈在等设备插回。
         // 显示完整 FriendlyName——区分信息常在括号里(ShortName 会把"麦克风 (Xmic Z3)"截成"麦克风")。
-        if (micDead && !string.IsNullOrEmpty(currentMic))
+        if (Volatile.Read(ref micDead) && !string.IsNullOrEmpty(currentMic))
             notices.Add(UiText.F("麦克风「{0}」被拔出了，插回后声音会自动恢复。",
                 "Microphone \"{0}\" was unplugged; audio resumes automatically once it is replugged.",
                 currentMic));
-        if (refDead && !string.IsNullOrEmpty(currentRef))
+        if (Volatile.Read(ref refDead) && !string.IsNullOrEmpty(currentRef))
             notices.Add(UiText.F("参考回采「{0}」被拔出了，插回后声音会自动恢复。",
                 "Reference loopback \"{0}\" was unplugged; audio resumes automatically once it is replugged.",
                 currentRef));
-        if (ref2Dead && !string.IsNullOrEmpty(currentRef2) && !currentRef2.Equals("none", StringComparison.OrdinalIgnoreCase))
+        if (Volatile.Read(ref ref2Dead) && !string.IsNullOrEmpty(currentRef2) && !currentRef2.Equals("none", StringComparison.OrdinalIgnoreCase))
             notices.Add(UiText.F("第二参考「{0}」被拔出了，插回后声音会自动恢复。",
                 "Second reference \"{0}\" was unplugged; audio resumes automatically once it is replugged.",
                 currentRef2));
-        if (outDead && !string.IsNullOrEmpty(currentOut))
+        if (Volatile.Read(ref outDead) && !string.IsNullOrEmpty(currentOut))
             notices.Add(UiText.F("输出设备「{0}」被拔出了，插回后声音会自动恢复。",
                 "Output device \"{0}\" was unplugged; audio resumes automatically once it is replugged.",
                 currentOut));
@@ -1116,35 +1232,6 @@ object BuildStatus()
                 ShortName(refName))
     };
 }
-
-HttpListener? listener = null;
-void TryBind(IEnumerable<string> prefixes, int candidate)
-{
-    if (listener != null) return;
-    foreach (var prefix in prefixes)
-    {
-        try
-        {
-            var l = new HttpListener();
-            l.Prefixes.Add(prefix);
-            l.Start();
-            listener = l;
-            actualPort = candidate;
-            return;
-        }
-        catch { }
-    }
-}
-for (var p = port; p < port + 10 && listener == null; p++)
-    TryBind(lanEnabled ? new[] { $"http://+:{p}/" } : new[] { $"http://localhost:{p}/", $"http://127.0.0.1:{p}/" }, p);
-// The wildcard reservation may be missing (portable copy without the URL ACL):
-// keep the panel usable on this PC instead of failing to start.
-if (listener == null && lanEnabled)
-    for (var p = port; p < port + 10 && listener == null; p++)
-        TryBind(new[] { $"http://localhost:{p}/", $"http://127.0.0.1:{p}/" }, p);
-if (listener == null) throw new Exception(UiText.S("无法绑定 HTTP 监听端口（8765-8774）", "cannot bind HTTP listener (8765-8774)"));
-lanAvailable = lanEnabled && listener.Prefixes.Any(x => x.Contains("+:"));
-if (lanEnabled && !lanAvailable) Console.WriteLine("[lan] wildcard bind denied; panel is loopback-only");
 
 var indexHtml = Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html");
 var apiToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
@@ -1226,351 +1313,274 @@ string EnsureVbCableSetup()
     }
 }
 
-var httpThread = new Thread(() =>
+LocalHttpResponse JsonResponse(object payload, int statusCode = 200, bool close = false) => new()
 {
-    try
+    StatusCode = statusCode,
+    ContentType = "application/json; charset=utf-8",
+    Body = JsonSerializer.SerializeToUtf8Bytes(payload, jsonOpts),
+    CloseConnection = close,
+};
+
+LocalHttpResponse HandleHttpRequest(LocalHttpRequest req)
+{
+    var path = req.Path;
+    var allowed = LocalApiPolicy.Allows(req.Header("Host") ?? "",
+        req.Header("Origin"), req.Header("Sec-Fetch-Site"),
+        req.RemoteAddress, actualPort,
+        lanAvailable ? lanAddresses : null);
+    if (!allowed || (path.StartsWith("/api/", StringComparison.Ordinal) &&
+        !LocalApiPolicy.TokenMatches(req.Header("X-VoiceAec-Token"), apiToken)))
     {
-        while (!shutdown.IsCancellationRequested)
+        return new LocalHttpResponse { StatusCode = 403 };
+    }
+    var expectedMethod = path is "/api/status" or "/api/obs-plugin" or "/" or "/index.html" ? "GET"
+        : path is "/api/devices" or "/api/vbcable/install" ? req.Method : "POST";
+    if (req.Method != expectedMethod ||
+        (path == "/api/devices" && req.Method is not ("GET" or "POST")) ||
+        (path == "/api/vbcable/install" && req.Method is not ("GET" or "POST")))
+    {
+        return new LocalHttpResponse { StatusCode = 405 };
+    }
+    switch (path)
+    {
+        case "/api/obs-plugin":
+        case "/api/obs-plugin/install":
+        case "/api/obs-plugin/uninstall":
         {
-            var ctx = listener.GetContext();
+            object response;
+            var status = 200;
             try
             {
-                var path = ctx.Request.Url?.AbsolutePath ?? "/";
-                ctx.Response.Headers["Cache-Control"] = "no-store";
-                ctx.Response.Headers["Content-Security-Policy"] = "frame-ancestors 'none'";
-                var allowed = LocalApiPolicy.Allows(ctx.Request.Headers["Host"] ?? "",
-                    ctx.Request.Headers["Origin"], ctx.Request.Headers["Sec-Fetch-Site"],
-                    ctx.Request.RemoteEndPoint?.Address, actualPort,
-                    lanAvailable ? lanAddresses : null);
-                if (!allowed || (path.StartsWith("/api/", StringComparison.Ordinal) &&
-                    !LocalApiPolicy.TokenMatches(ctx.Request.Headers["X-VoiceAec-Token"], apiToken)))
+                if (path != "/api/obs-plugin")
                 {
-                    ctx.Response.StatusCode = 403;
-                    continue;
+                    if (!obsPlugins.Start(path.EndsWith("/uninstall", StringComparison.Ordinal) ? "uninstall" : "install"))
+                        throw new InvalidOperationException(UiText.S("已有 OBS 插件任务正在执行。",
+                            "Another OBS plugin task is already running."));
+                    status = 202;
                 }
-                var expectedMethod = path is "/api/status" or "/api/obs-plugin" or "/" or "/index.html" ? "GET"
-                    : path is "/api/devices" or "/api/vbcable/install" ? ctx.Request.HttpMethod : "POST";
-                if (ctx.Request.HttpMethod != expectedMethod ||
-                    (path == "/api/devices" && ctx.Request.HttpMethod is not ("GET" or "POST")) ||
-                    (path == "/api/vbcable/install" && ctx.Request.HttpMethod is not ("GET" or "POST")))
+                response = obsPlugins.Status();
+            }
+            catch (Exception ex)
+            {
+                status = 409;
+                response = new { ok = false, error = ex.Message };
+            }
+            return JsonResponse(response, status);
+        }
+        case "/" or "/index.html":
+        {
+            var bytes = File.Exists(indexHtml)
+                ? System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(indexHtml)
+                    .Replace("__VOICEAEC_TOKEN__", apiToken)
+                    .Replace("__VOICEAEC_LANG__", UiText.Lang))
+                : System.Text.Encoding.UTF8.GetBytes(
+                    $"<meta charset='utf-8'><body style='font-family:sans-serif;padding:40px'>{UiText.S("前端文件缺失: wwwroot/index.html", "Frontend files missing: wwwroot/index.html")}</body>");
+            return new LocalHttpResponse
+            {
+                StatusCode = 200,
+                ContentType = "text/html; charset=utf-8",
+                Body = bytes,
+            };
+        }
+        case "/api/status":
+            return JsonResponse(BuildStatus());
+        case "/api/model":
+        {
+            var body = req.Body.Trim();
+            var ok = false;
+            string error = "";
+            if (KnownMode(body))
+            {
+                error = SwitchModel(body);
+                if (error == "") ok = true;
+            }
+            else error = UiText.F("未知模式 '{0}'", "Unknown mode '{0}'", body);
+            string nowMode;
+            lock (engineLock) nowMode = mode;
+            return JsonResponse(ok ? (object)new { ok, mode = nowMode } : new { ok, error });
+        }
+        case "/api/devices":
+        {
+            if (req.Method == "GET")
+            {
+                var caps = new List<string>();
+                var renders = new List<string>();
+                using (var devEnum = new MMDeviceEnumerator())
                 {
-                    ctx.Response.StatusCode = 405;
-                    continue;
+                    foreach (var d in devEnum.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+                        using (d) caps.Add(d.FriendlyName);
+                    foreach (var d in devEnum.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                        using (d) renders.Add(d.FriendlyName);
                 }
-                switch (path)
+                var ref2Choices = renders.Select(n => new { name = n, kind = "playback" })
+                    .Concat(caps.Select(n => new { name = n, kind = "mic" })).ToList();
+                string nowMic, nowRef, nowRef2, nowOut;
+                lock (devSwitchLock) { nowMic = currentMic; nowRef = currentRef; nowRef2 = currentRef2; nowOut = currentOut; }
+                return JsonResponse(new
                 {
-                    case "/api/obs-plugin":
-                    case "/api/obs-plugin/install":
-                    case "/api/obs-plugin/uninstall":
+                    ok = true,
+                    inputs = caps,
+                    loops = ref2Choices,
+                    outputs = renders,
+                    ref2Choices,
+                    current = new
                     {
-                        object response;
-                        try
-                        {
-                            if (path != "/api/obs-plugin")
-                            {
-                                if (!obsPlugins.Start(path.EndsWith("/uninstall", StringComparison.Ordinal) ? "uninstall" : "install"))
-                                    throw new InvalidOperationException(UiText.S("已有 OBS 插件任务正在执行。",
-                                        "Another OBS plugin task is already running."));
-                                ctx.Response.StatusCode = 202;
-                            }
-                            response = obsPlugins.Status();
-                        }
-                        catch (Exception ex)
-                        {
-                            ctx.Response.StatusCode = 409;
-                            response = new { ok = false, error = ex.Message };
-                        }
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(response, jsonOpts);
-                        ctx.Response.ContentLength64 = bytes.Length;
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
+                        mic = nowMic,
+                        @ref = nowRef,
+                        ref2 = nowRef2,
+                        @out = nowOut
                     }
-                    case "/" or "/index.html":
-                    {
-                        var bytes = File.Exists(indexHtml)
-                            ? System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(indexHtml)
-                                .Replace("__VOICEAEC_TOKEN__", apiToken)
-                                .Replace("__VOICEAEC_LANG__", UiText.Lang))
-                            : System.Text.Encoding.UTF8.GetBytes(
-                                $"<meta charset='utf-8'><body style='font-family:sans-serif;padding:40px'>{UiText.S("前端文件缺失: wwwroot/index.html", "Frontend files missing: wwwroot/index.html")}</body>");
-                        ctx.Response.ContentType = "text/html; charset=utf-8";
-                        ctx.Response.ContentLength64 = bytes.Length;
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    case "/api/status":
-                    {
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildStatus(), jsonOpts);
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        ctx.Response.ContentLength64 = bytes.Length;
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    case "/api/model":
-                    {
-                        string body;
-                        using (var sr = new StreamReader(ctx.Request.InputStream))
-                            body = (sr.ReadToEnd() ?? "").Trim();
-                        var ok = false;
-                        string error = "";
-                        if (KnownMode(body))
-                        {
-                            error = SwitchModel(body);
-                            if (error == "") ok = true;
-                        }
-                        else error = UiText.F("未知模式 '{0}'", "Unknown mode '{0}'", body);
-                        string nowMode;
-                        lock (engineLock) nowMode = mode;
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(
-                            ok ? (object)new { ok, mode = nowMode } : new { ok, error }, jsonOpts);
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    case "/api/devices":
-                    {
-                        if (ctx.Request.HttpMethod == "GET")
-                        {
-                            var caps = enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active).Select(d => d.FriendlyName).ToList();
-                            var renders = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active).Select(d => d.FriendlyName).ToList();
-                            var ref2Choices = renders.Select(n => new { name = n, kind = "playback" })
-                                .Concat(caps.Select(n => new { name = n, kind = "mic" })).ToList();
-                            var bytes = JsonSerializer.SerializeToUtf8Bytes(new
-                            {
-                                ok = true,
-                                inputs = caps,
-                                loops = ref2Choices,
-                                outputs = renders,
-                                ref2Choices,
-                                current = new
-                                {
-                                    mic = currentMic,
-                                    @ref = currentRef,
-                                    ref2 = currentRef2,
-                                    @out = currentOut
-                                }
-                            }, jsonOpts);
-                            ctx.Response.ContentType = "application/json; charset=utf-8";
-                            ctx.Response.ContentLength64 = bytes.Length;
-                            ctx.Response.OutputStream.Write(bytes);
-                        }
-                        else
-                        {
-                            string body;
-                            using (var sr = new StreamReader(ctx.Request.InputStream))
-                                body = sr.ReadToEnd() ?? "";
-                            string? mic = null, rf = null, rf2 = null, ot = null;
-                            try
-                            {
-                                using var doc = JsonDocument.Parse(body);
-                                if (doc.RootElement.TryGetProperty("mic", out var m) && m.ValueKind == JsonValueKind.String) mic = m.GetString();
-                                if (doc.RootElement.TryGetProperty("ref", out var r) && r.ValueKind == JsonValueKind.String) rf = r.GetString();
-                                if (doc.RootElement.TryGetProperty("ref2", out var r2) && r2.ValueKind == JsonValueKind.String) rf2 = r2.GetString();
-                                if (doc.RootElement.TryGetProperty("out", out var o) && o.ValueKind == JsonValueKind.String) ot = o.GetString();
-                            }
-                            catch { }
-                            string nowMic, nowRef, nowRef2, nowOut;
-                            var err = mic == null && rf == null && rf2 == null && ot == null
-                                ? UiText.S("请求体需含 mic/ref/ref2/out 字段", "Request body must include mic/ref/ref2/out fields.")
-                                : SwitchDevices(mic, rf, rf2, ot);
-                            lock (devSwitchLock) { nowMic = currentMic; nowRef = currentRef; nowRef2 = currentRef2; nowOut = currentOut; }
-                            var bytes = JsonSerializer.SerializeToUtf8Bytes(
-                                err == "" ? (object)new { ok = true, current = new { mic = nowMic, @ref = nowRef, ref2 = nowRef2, @out = nowOut } }
-                                          : new { ok = false, error = err, current = new { mic = nowMic, @ref = nowRef, ref2 = nowRef2, @out = nowOut } }, jsonOpts);
-                            ctx.Response.ContentType = "application/json; charset=utf-8";
-                            if (err != "") ctx.Response.StatusCode = 500;
-                            ctx.Response.OutputStream.Write(bytes);
-                        }
-                        break;
-                    }
-                    case "/api/autostart":
-                    {
-                        string body;
-                        using (var sr = new StreamReader(ctx.Request.InputStream))
-                            body = (sr.ReadToEnd() ?? "").Trim().ToLowerInvariant();
-                        if (body is "true" or "1" or "on" or "false" or "0" or "off")
-                        {
-                            var on = body is "true" or "1" or "on";
-                            try
-                            {
-                                SetAutostart(on);
-                                var bytes = JsonSerializer.SerializeToUtf8Bytes(new { ok = true, autostart = on }, jsonOpts);
-                                ctx.Response.ContentType = "application/json; charset=utf-8";
-                                ctx.Response.OutputStream.Write(bytes);
-                            }
-                            catch (Exception ex)
-                            {
-                                var bytes = JsonSerializer.SerializeToUtf8Bytes(new { ok = false, error = ex.Message }, jsonOpts);
-                                ctx.Response.StatusCode = 500;
-                                ctx.Response.ContentType = "application/json; charset=utf-8";
-                                ctx.Response.OutputStream.Write(bytes);
-                            }
-                        }
-                        else
-                        {
-                            var bytes = JsonSerializer.SerializeToUtf8Bytes(
-                                new { ok = false, error = UiText.S("body 必须是 true 或 false", "body must be true or false") }, jsonOpts);
-                            ctx.Response.StatusCode = 400;
-                            ctx.Response.ContentType = "application/json; charset=utf-8";
-                            ctx.Response.OutputStream.Write(bytes);
-                        }
-                        break;
-                    }
-                    case "/api/pin-default":
-                    {
-                        string body;
-                        using (var sr = new StreamReader(ctx.Request.InputStream))
-                            body = (sr.ReadToEnd() ?? "").Trim().ToLowerInvariant();
-                        if (body is "true" or "1" or "on" or "false" or "0" or "off")
-                        {
-                            var on = body is "true" or "1" or "on";
-                            SetPinDefaultMic(on);
-                            var bytes = JsonSerializer.SerializeToUtf8Bytes(new { ok = true, pinDefaultMic = on }, jsonOpts);
-                            ctx.Response.ContentType = "application/json; charset=utf-8";
-                            ctx.Response.OutputStream.Write(bytes);
-                        }
-                        else
-                        {
-                            var bytes = JsonSerializer.SerializeToUtf8Bytes(
-                                new { ok = false, error = UiText.S("body 必须是 true 或 false", "body must be true or false") }, jsonOpts);
-                            ctx.Response.StatusCode = 400;
-                            ctx.Response.ContentType = "application/json; charset=utf-8";
-                            ctx.Response.OutputStream.Write(bytes);
-                        }
-                        break;
-                    }
-                    case "/api/lang":
-                    {
-                        string body;
-                        using (var sr = new StreamReader(ctx.Request.InputStream))
-                            body = (sr.ReadToEnd() ?? "").Trim();
-                        if (!UiText.TryNormalizeLang(body, out var requestedLang))
-                        {
-                            ctx.Response.StatusCode = 400;
-                            var errorBytes = JsonSerializer.SerializeToUtf8Bytes(
-                                new { ok = false, error = UiText.S("语言必须是 zh 或 en。", "Language must be zh or en.") }, jsonOpts);
-                            ctx.Response.ContentType = "application/json; charset=utf-8";
-                            ctx.Response.OutputStream.Write(errorBytes);
-                            break;
-                        }
-                        // Persist first, then notify the UI: a tray refresh problem
-                        // must not lose the language choice or fail the response.
-                        PersistKey("lang", requestedLang);
-                        try { UiText.SetLang(requestedLang); } catch { }
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(
-                            new { ok = true, lang = UiText.Lang }, jsonOpts);
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    case "/api/vbcable/install":
-                    {
-                        if (ctx.Request.HttpMethod == "POST")
-                        {
-                            lock (vbCableGate)
-                            {
-                                if (!vbCableRunning)
-                                {
-                                    vbCableRunning = true;
-                                    vbCableOk = false;
-                                    vbCableMessage = UiText.S("正在准备安装…", "Preparing installation…");
-                                    vbCableReboot = false;
-                                    _ = Task.Run(() =>
-                                    {
-                                        var result = InstallVbCable();
-                                        lock (vbCableGate)
-                                        {
-                                            vbCableRunning = false;
-                                            vbCableOk = result.Ok;
-                                            vbCableMessage = result.Message;
-                                            vbCableReboot = result.Reboot;
-                                        }
-                                    });
-                                }
-                            }
-                        }
-                        bool running, ok, reboot;
-                        string message;
-                        lock (vbCableGate)
-                        {
-                            running = vbCableRunning;
-                            ok = vbCableOk;
-                            message = vbCableRunning ? UiText.S("正在准备安装…", "Preparing installation…") : vbCableMessage;
-                            reboot = vbCableReboot;
-                        }
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(
-                            new { ok = running ? true : ok, running, message, reboot }, jsonOpts);
-                        ctx.Response.StatusCode = running ? 202 : (ok ? 200 : 500);
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    case "/api/recheck":
-                    {
-                        var error = RecheckDevices();
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { ok = error == "", error }, jsonOpts);
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    case "/api/sound-settings":
-                    {
-                        var ok = true;
-                        string error = "";
-                        try
-                        {
-                            Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true });
-                        }
-                        catch (Exception ex)
-                        {
-                            ok = false;
-                            error = ex.Message;
-                        }
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(
-                            ok ? (object)new { ok } : new { ok, error }, jsonOpts);
-                        ctx.Response.StatusCode = ok ? 200 : 500;
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    case "/api/quit":
-                    {
-                        var bytes = "{\"ok\":true}"u8.ToArray();
-                        ctx.Response.OutputStream.Write(bytes);
-                        shutdown.Cancel();
-                        break;
-                    }
-                    case "/api/pause":
-                    {
-                        using var reader = new StreamReader(ctx.Request.InputStream);
-                        if (!bool.TryParse(reader.ReadToEnd().Trim(), out var value))
-                        {
-                            ctx.Response.StatusCode = 400;
-                            break;
-                        }
-                        var error = SetPaused(value);
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        if (error != "") ctx.Response.StatusCode = 500;
-                        var bytes = JsonSerializer.SerializeToUtf8Bytes(new
-                        {
-                            ok = error == "", error, paused = Volatile.Read(ref paused) != 0
-                        }, jsonOpts);
-                        ctx.Response.OutputStream.Write(bytes);
-                        break;
-                    }
-                    default:
-                        ctx.Response.StatusCode = 404;
-                        break;
-                }
+                });
+            }
+            string? mic = null, rf = null, rf2 = null, ot = null;
+            try
+            {
+                using var doc = JsonDocument.Parse(req.Body);
+                if (doc.RootElement.TryGetProperty("mic", out var m) && m.ValueKind == JsonValueKind.String) mic = m.GetString();
+                if (doc.RootElement.TryGetProperty("ref", out var r) && r.ValueKind == JsonValueKind.String) rf = r.GetString();
+                if (doc.RootElement.TryGetProperty("ref2", out var r2) && r2.ValueKind == JsonValueKind.String) rf2 = r2.GetString();
+                if (doc.RootElement.TryGetProperty("out", out var o) && o.ValueKind == JsonValueKind.String) ot = o.GetString();
             }
             catch { }
-            finally { try { ctx.Response.Close(); } catch { } }
+            string nowMic2, nowRef2a, nowRef2b, nowOut2;
+            var err = mic == null && rf == null && rf2 == null && ot == null
+                ? UiText.S("请求体需含 mic/ref/ref2/out 字段", "Request body must include mic/ref/ref2/out fields.")
+                : SwitchDevices(mic, rf, rf2, ot);
+            lock (devSwitchLock) { nowMic2 = currentMic; nowRef2a = currentRef; nowRef2b = currentRef2; nowOut2 = currentOut; }
+            return JsonResponse(
+                err == "" ? (object)new { ok = true, current = new { mic = nowMic2, @ref = nowRef2a, ref2 = nowRef2b, @out = nowOut2 } }
+                          : new { ok = false, error = err, current = new { mic = nowMic2, @ref = nowRef2a, ref2 = nowRef2b, @out = nowOut2 } },
+                err == "" ? 200 : 500);
         }
+        case "/api/autostart":
+        {
+            var body = req.Body.Trim().ToLowerInvariant();
+            if (body is "true" or "1" or "on" or "false" or "0" or "off")
+            {
+                var on = body is "true" or "1" or "on";
+                try
+                {
+                    SetAutostart(on);
+                    return JsonResponse(new { ok = true, autostart = on });
+                }
+                catch (Exception ex)
+                {
+                    return JsonResponse(new { ok = false, error = ex.Message }, 500);
+                }
+            }
+            return JsonResponse(
+                new { ok = false, error = UiText.S("body 必须是 true 或 false", "body must be true or false") }, 400);
+        }
+        case "/api/pin-default":
+        {
+            var body = req.Body.Trim().ToLowerInvariant();
+            if (body is "true" or "1" or "on" or "false" or "0" or "off")
+            {
+                var on = body is "true" or "1" or "on";
+                SetPinDefaultMic(on);
+                return JsonResponse(new { ok = true, pinDefaultMic = on });
+            }
+            return JsonResponse(
+                new { ok = false, error = UiText.S("body 必须是 true 或 false", "body must be true or false") }, 400);
+        }
+        case "/api/lang":
+        {
+            var body = req.Body.Trim();
+            if (!UiText.TryNormalizeLang(body, out var requestedLang))
+            {
+                return JsonResponse(
+                    new { ok = false, error = UiText.S("语言必须是 zh 或 en。", "Language must be zh or en.") }, 400);
+            }
+            // Persist first, then notify the UI: a tray refresh problem
+            // must not lose the language choice or fail the response.
+            PersistKey("lang", requestedLang);
+            try { UiText.SetLang(requestedLang); } catch { }
+            return JsonResponse(new { ok = true, lang = UiText.Lang });
+        }
+        case "/api/vbcable/install":
+        {
+            if (req.Method == "POST")
+            {
+                lock (vbCableGate)
+                {
+                    if (!vbCableRunning)
+                    {
+                        vbCableRunning = true;
+                        vbCableOk = false;
+                        vbCableMessage = UiText.S("正在准备安装…", "Preparing installation…");
+                        vbCableReboot = false;
+                        _ = Task.Run(() =>
+                        {
+                            var result = InstallVbCable();
+                            lock (vbCableGate)
+                            {
+                                vbCableRunning = false;
+                                vbCableOk = result.Ok;
+                                vbCableMessage = result.Message;
+                                vbCableReboot = result.Reboot;
+                            }
+                        });
+                    }
+                }
+            }
+            bool running, ok, reboot;
+            string message;
+            lock (vbCableGate)
+            {
+                running = vbCableRunning;
+                ok = vbCableOk;
+                message = vbCableRunning ? UiText.S("正在准备安装…", "Preparing installation…") : vbCableMessage;
+                reboot = vbCableReboot;
+            }
+            return JsonResponse(
+                new { ok = running ? true : ok, running, message, reboot },
+                running ? 202 : (ok ? 200 : 500));
+        }
+        case "/api/recheck":
+        {
+            var error = RecheckDevices();
+            return JsonResponse(new { ok = error == "", error });
+        }
+        case "/api/sound-settings":
+        {
+            var ok = true;
+            string error = "";
+            try
+            {
+                Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                ok = false;
+                error = ex.Message;
+            }
+            return JsonResponse(ok ? (object)new { ok } : new { ok, error }, ok ? 200 : 500);
+        }
+        case "/api/quit":
+        {
+            shutdown.Cancel();
+            return JsonResponse(new { ok = true }, 200, close: true);
+        }
+        case "/api/pause":
+        {
+            if (!bool.TryParse(req.Body.Trim(), out var value))
+                return new LocalHttpResponse { StatusCode = 400 };
+            var error = SetPaused(value);
+            return JsonResponse(
+                new { ok = error == "", error, paused = Volatile.Read(ref paused) != 0 },
+                error == "" ? 200 : 500);
+        }
+        default:
+            return new LocalHttpResponse { StatusCode = 404 };
     }
-    catch (HttpListenerException) { }
-}) { IsBackground = true };
-httpThread.Start();
+}
+
+using var httpServer = LocalHttpServer.Start(port, lanEnabled, HandleHttpRequest);
+actualPort = httpServer.Port;
+var panelHost = "127.0.0.1";
+lanAvailable = lanEnabled && httpServer.IsLanBound;
+if (lanEnabled && !lanAvailable) Console.WriteLine("[lan] wildcard bind denied; panel is loopback-only");
+AppLog.Info($"http listening on {(lanAvailable ? "0.0.0.0" : "127.0.0.1")}:{actualPort}");
 
 // ── 系统托盘（桌面小软件形态）──────────────────────────────────────
 const string AutoRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -1615,12 +1625,18 @@ catch (Exception ex) { Console.Error.WriteLine($"[startup] {ex.Message}"); }
 var trayThread = new Thread(() =>
 {
     Console.WriteLine("[panel] tray thread started");
-    // The wildcard prefix used for LAN access (http://+:port/) is not a
-    // navigable URL; the panel itself always loads over loopback.
-    var panelUrl = $"http://localhost:{actualPort}/";
+    // Always load the panel over the exact loopback host we bound (127.0.0.1
+    // avoids IPv6 ::1 fallback delays and never triggers Windows Firewall).
+    var panelUrl = $"http://{panelHost}:{actualPort}/";
     var exiting = false;
     Form? panelForm = null;
     Microsoft.Web.WebView2.WinForms.WebView2? panelWebView = null;
+    bool? lastPanelVisible = null;
+    bool? lastWindowMaximized = null;
+    var visibilitySeq = 0;
+    var navigationReady = false;
+    var pendingAbout = false;
+    SynchronizationContext? traySync = null;
 
     Rectangle? savedWindow = null;
     var savedWindowValue = cfg.GetValueOrDefault("window", "");
@@ -1630,7 +1646,7 @@ var trayThread = new Thread(() =>
         if (parts.Length == 4 &&
             int.TryParse(parts[0], out var wx) && int.TryParse(parts[1], out var wy) &&
             int.TryParse(parts[2], out var ww) && int.TryParse(parts[3], out var wh) &&
-            ww >= 640 && wh >= 480)
+            ww >= 480 && wh >= 360)
         {
             var candidate = new Rectangle(wx, wy, ww, wh);
             if (Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(candidate)))
@@ -1642,17 +1658,21 @@ var trayThread = new Thread(() =>
     {
         var form = panelForm;
         if (form == null || form.IsDisposed) return;
-        var bounds = form.WindowState == FormWindowState.Maximized ? form.RestoreBounds : form.Bounds;
-        if (bounds.Width < 640 || bounds.Height < 480) return;
+        var bounds = form.WindowState != FormWindowState.Normal ? form.RestoreBounds : form.Bounds;
+        if (bounds.Width < 480 || bounds.Height < 360) return;
+        savedWindow = bounds;
         PersistKey("window", $"{bounds.X},{bounds.Y},{bounds.Width},{bounds.Height}");
     }
 
-    async void UpdatePanelVisibility()
+    async void UpdatePanelVisibility(bool force = false)
     {
         var view = panelWebView;
         var core = view?.CoreWebView2;
-        if (view == null || core == null || panelForm == null) return;
+        if (view == null || core == null || panelForm == null || panelForm.IsDisposed) return;
         var visible = panelForm.Visible && panelForm.WindowState != FormWindowState.Minimized;
+        if (!force && lastPanelVisible == visible) return;
+        lastPanelVisible = visible;
+        var seq = ++visibilitySeq;
         try
         {
             if (visible)
@@ -1665,24 +1685,44 @@ var trayThread = new Thread(() =>
             {
                 view.Visible = false;
                 await core.TrySuspendAsync();
-                if (panelForm.Visible && panelForm.WindowState != FormWindowState.Minimized) core.Resume();
+                // If the user re-showed the panel while suspension was in flight,
+                // immediately wake WebView2 back up.
+                if (seq != visibilitySeq || (panelForm.Visible && panelForm.WindowState != FormWindowState.Minimized))
+                {
+                    view.Visible = true;
+                    core.Resume();
+                }
             }
         }
         catch (Exception ex) { Console.Error.WriteLine($"[panel] visibility: {ex.Message}"); }
     }
 
-    async Task OpenAboutAsync()
+    void PostWindowState(bool force = false)
     {
+        var core = panelWebView?.CoreWebView2;
+        if (core == null || panelForm == null || panelForm.IsDisposed) return;
+        var maximized = panelForm.WindowState == FormWindowState.Maximized;
+        if (!force && lastWindowMaximized == maximized) return;
+        lastWindowMaximized = maximized;
         try
         {
-            for (var i = 0; i < 30 && panelWebView?.CoreWebView2 == null; i++)
-                await Task.Delay(100);
-            var core = panelWebView?.CoreWebView2;
-            if (core == null) return;
-            await Task.Delay(250);   // let ShowPanel resume a suspended WebView2 first
-            await core.ExecuteScriptAsync("window.dispatchEvent(new Event('voiceaec:about'))");
+            core.PostWebMessageAsJson(maximized
+                ? "{\"windowMaximized\":true}"
+                : "{\"windowMaximized\":false}");
         }
-        catch (Exception ex) { Console.Error.WriteLine($"[panel] about: {ex.Message}"); }
+        catch (Exception ex) { Console.Error.WriteLine($"[panel] window state: {ex.Message}"); }
+    }
+
+    void RequestAboutDialog()
+    {
+        var core = panelWebView?.CoreWebView2;
+        if (core != null && navigationReady)
+        {
+            try { core.PostWebMessageAsJson("{\"about\":true}"); }
+            catch (Exception ex) { Console.Error.WriteLine($"[panel] about: {ex.Message}"); }
+            return;
+        }
+        pendingAbout = true;
     }
 
     void ShowPanel()
@@ -1690,25 +1730,28 @@ var trayThread = new Thread(() =>
         Console.WriteLine("[panel] showing control panel");
         if (panelForm == null || panelForm.IsDisposed)
         {
+            var initialBounds = WindowTheme.ComputeInitialBounds(savedWindow);
             panelForm = new PanelForm
             {
                 Text = "VoiceAec",
-                StartPosition = savedWindow.HasValue ? FormStartPosition.Manual : FormStartPosition.CenterScreen,
-                ClientSize = new Size(1280, 800),
-                MinimumSize = new Size(960, 640),
+                StartPosition = FormStartPosition.Manual,
+                Bounds = initialBounds,
                 Icon = TraySupport.AppIcon(64),
                 ShowInTaskbar = true,
-                AutoScaleDimensions = new SizeF(96, 96),
-                AutoScaleMode = AutoScaleMode.Dpi,
+                AutoScaleMode = AutoScaleMode.None,
             };
-            if (savedWindow.HasValue) panelForm.Bounds = savedWindow.Value;
             Console.WriteLine("[panel] form created");
-            var wv = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill };
+            var wv = new Microsoft.Web.WebView2.WinForms.WebView2
+            {
+                Dock = DockStyle.Fill,
+                DefaultBackgroundColor = Color.FromArgb(0xFB, 0xEE, 0xF3),
+            };
             Console.WriteLine("[panel] webview control created");
             panelWebView = wv;
             panelForm.Controls.Add(wv);
             panelForm.VisibleChanged += (_, _) => UpdatePanelVisibility();
             panelForm.Resize += (_, _) => { UpdatePanelVisibility(); PostWindowState(); };
+            panelForm.ResizeEnd += (_, _) => SaveWindow();
             panelForm.FormClosing += (_, e) =>
             {
                 if (exiting) return;
@@ -1778,8 +1821,18 @@ var trayThread = new Thread(() =>
                             }
                         });
                     };
+                    wv.CoreWebView2.NavigationCompleted += (_, _) =>
+                    {
+                        navigationReady = true;
+                        UpdatePanelVisibility(force: true);
+                        PostWindowState(force: true);
+                        if (pendingAbout)
+                        {
+                            pendingAbout = false;
+                            RequestAboutDialog();
+                        }
+                    };
                     wv.CoreWebView2.Navigate(panelUrl);
-                    wv.CoreWebView2.NavigationCompleted += (_, _) => { UpdatePanelVisibility(); PostWindowState(); };
                 }
                 catch (Exception ex)
                 {
@@ -1802,19 +1855,6 @@ var trayThread = new Thread(() =>
         Console.WriteLine("[panel] form shown");
         if (panelForm.WindowState == FormWindowState.Minimized) panelForm.WindowState = FormWindowState.Normal;
         panelForm.Activate();
-
-        void PostWindowState()
-        {
-            var core = panelWebView?.CoreWebView2;
-            if (core == null || panelForm == null || panelForm.IsDisposed) return;
-            try
-            {
-                core.PostWebMessageAsJson(panelForm.WindowState == FormWindowState.Maximized
-                    ? "{\"windowMaximized\":true}"
-                    : "{\"windowMaximized\":false}");
-            }
-            catch (Exception ex) { Console.Error.WriteLine($"[panel] window state: {ex.Message}"); }
-        }
     }
 
     using var trayIcon = TraySupport.TrayIcon();
@@ -1871,7 +1911,8 @@ var trayThread = new Thread(() =>
         if (enabled)
         {
             icon.ShowBalloonTip(2000, "VoiceAec", UiText.S(
-                "开机时会把默认麦克风钉回虚拟麦克风。", "The default microphone will be pinned to the virtual one at boot."),
+                "会保持默认麦克风为虚拟麦克风；被其他软件改走时自动改回。",
+                "The default microphone is kept on the virtual one and restored if another app switches it."),
                 ToolTipIcon.Info);
         }
     };
@@ -1879,7 +1920,7 @@ var trayThread = new Thread(() =>
     menu.AboutRequested += () =>
     {
         ShowPanel();
-        _ = OpenAboutAsync();
+        RequestAboutDialog();
     };
     void RefreshTrayTip()
     {
@@ -1891,13 +1932,17 @@ var trayThread = new Thread(() =>
             : $"VoiceAec · {ModelLabel(current)}";
     }
     menu.Opening += (_, _) => RefreshTrayTip();
-    // POST /api/lang arrives on the HTTP thread: refresh the tray text and menu
-    // content on the UI thread; an open menu is closed so it reopens localized.
+    // Ensure a SynchronizationContext exists on the tray UI thread so background
+    // language changes can refresh icon.Text/menu even before the menu is opened.
+    traySync = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+    SynchronizationContext.SetSynchronizationContext(traySync);
+    // POST /api/lang arrives on an HTTP worker thread: refresh the tray text and
+    // menu content on the UI thread; an open menu is closed so it reopens localized.
     UiText.LanguageChanged += () =>
     {
         try
         {
-            icon.ContextMenuStrip?.BeginInvoke((Action)(() =>
+            traySync?.Post(_ =>
             {
                 try
                 {
@@ -1906,9 +1951,9 @@ var trayThread = new Thread(() =>
                     RefreshTrayTip();
                 }
                 catch (Exception) { }   // a refresh failure must not take down the tray
-            }));
+            }, null);
         }
-        catch (Exception) { }   // no window handle yet or shutting down
+        catch (Exception) { }
     };
     icon.ContextMenuStrip = menu;
     icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPanel(); };
@@ -1920,7 +1965,7 @@ var trayThread = new Thread(() =>
     // 设备插拔推送：WASAPI 在自己的线程回调 DeviceChangeWatcher，插拔一次会连发
     // 多条事件，这里在 UI 线程上合并成一条 deviceChanged 消息，面板据此刷新设备列表。
     var deviceWatcher = new DeviceChangeWatcher();
-    var devicePushTimer = new System.Windows.Forms.Timer { Interval = 300 };
+    using var devicePushTimer = new System.Windows.Forms.Timer { Interval = 300 };
     devicePushTimer.Tick += (_, _) =>
     {
         devicePushTimer.Stop();
@@ -1935,17 +1980,45 @@ var trayThread = new Thread(() =>
         {
             var form = panelForm;
             if (form == null || form.IsDisposed || !form.IsHandleCreated) return;
-            form.BeginInvoke(() => devicePushTimer.Start());
+            form.BeginInvoke(() =>
+            {
+                devicePushTimer.Stop();
+                devicePushTimer.Start();
+            });
         }
         catch (Exception) { }   // the form may be tearing down between the checks and BeginInvoke
     };
     // 注册用的枚举器必须整个运行期存活，被回收后通知会失效
     var notifyEnumerator = new MMDeviceEnumerator();
     deviceWatcher.Changed += QueueRecovery;   // 插拔同时触发音频自愈
+    // 默认麦克风被其他程序改走(云游戏/远程/网易虚拟声卡等会这样做):记录是谁,
+    // 并让守护立刻钉回。事件驱动,不轮询、空闲零开销;2 秒内重复变化只处理一次,
+    // 防止两个程序互相抢造成死循环。
+    long lastPinReactTick = 0;
+    deviceWatcher.DefaultChanged += (flow, role, deviceId) =>
+    {
+        // WASAPI 回调线程里不能调用音频 API(可能死锁),转后台再解析与处理
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                AppLog.Info($"default changed: {flow}/{role} -> {DeviceChangeWatcher.Describe(deviceId)}");
+                if (flow != DataFlow.Capture) return;
+                if (!defaultMicPin.Enabled || Volatile.Read(ref paused) != 0) return;
+                if (string.Equals(deviceId, Volatile.Read(ref cableEndpointId), StringComparison.OrdinalIgnoreCase)) return;
+                var now = Environment.TickCount64;
+                if (now - Interlocked.Read(ref lastPinReactTick) < 2000) return;
+                Interlocked.Exchange(ref lastPinReactTick, now);
+                defaultMicPin.Rearm();
+                QueueRecovery();
+            }
+            catch (Exception ex) { AppLog.Error("default-change handler", ex); }
+        });
+    };
     try { notifyEnumerator.RegisterEndpointNotificationCallback(deviceWatcher); }
     catch (Exception ex) { Console.Error.WriteLine($"[panel] device watcher: {ex.Message}"); }
 
-    var quitTimer = new System.Windows.Forms.Timer { Interval = 400 };
+    using var quitTimer = new System.Windows.Forms.Timer { Interval = 400 };
     quitTimer.Tick += (_, _) =>
     {
         if (instance.Activation.WaitOne(0)) ShowPanel();
@@ -1966,7 +2039,7 @@ var trayThread = new Thread(() =>
 trayThread.SetApartmentState(ApartmentState.STA);
 trayThread.Start();
 
-Console.WriteLine($"  [http]    http://localhost:{actualPort}/");
+Console.WriteLine($"  [http]    http://{panelHost}:{actualPort}/");
 // 面板由托盘线程的原生窗口（WebView2）承载，不再拉起系统浏览器
 Console.WriteLine(UiText.S(
     "== 语音软件选 CABLE Output；窗口关闭后程序在系统托盘继续运行，右键托盘图标可退出 ==",
@@ -1974,7 +2047,7 @@ Console.WriteLine(UiText.S(
 shutdown.Token.WaitHandle.WaitOne();
 
 Console.WriteLine("stopping...");
-try { listener.Stop(); } catch { }
+try { httpServer.Stop(); } catch { }
 SetPaused(true, persist: false);
 proc.Join();
 trayThread.Join(3000);

@@ -22,6 +22,20 @@ internal sealed class StartupMicPin(bool enabled, Func<bool> tryPin)
         }
     }
 
+    /// <summary>
+    /// 系统报告默认输入被别的程序改走时重新武装:不轮询,只让下一次恢复循环
+    /// 把默认设备再钉回 CABLE。同时刷新轮询预算,防止随后的通知丢失。
+    /// </summary>
+    public void Rearm()
+    {
+        lock (gate)
+        {
+            if (!enabled) return;
+            completed = false;
+            polls = 0;
+        }
+    }
+
     public void TryPin(bool eventDriven, bool paused)
     {
         lock (gate)
