@@ -1,117 +1,83 @@
-<div align="center">
+# VoiceAec
 
-<img src="docs/images/icon-256.png" width="112" alt="VoiceAec">
+Real-time local acoustic echo cancellation (AEC) for Windows. Keep your game and voice audio playing on speakers; VoiceAec runs [LocalVQE](https://github.com/localai-org/LocalVQE) on your CPU to subtract speaker bleed from your microphone, then routes the cleaned voice through [VB-CABLE](https://vb-audio.com/Cable/) to your voice app. Also includes a one-click installer for the OBS audio filter.
 
-<h1>VoiceAec</h1>
+[Website (zh-CN)](https://voiceaec.lsjx.xyz/) · [Manual (zh-CN)](https://voiceaec.lsjx.xyz/manual.html) · [Releases](https://github.com/384615666/VoiceAec/releases/latest) · [Issues](https://github.com/384615666/VoiceAec/issues) · [简体中文](README.md)
 
-<p><b>Clear voice chat without a headset.</b></p>
+![VoiceAec control panel](docs/images/panel-main.jpg)
 
-<p>Real-time acoustic echo cancellation (AEC) for Windows: your game audio keeps playing out loud,<br>
-and VoiceAec removes it from your microphone locally — teammates hear you, not your speakers.</p>
+> The desktop UI supports both Chinese and English — open **About** from the top-left header and click **EN** next to Close.
 
-<p>
-  <a href="https://github.com/384615666/VoiceAec/releases/latest"><img src="https://img.shields.io/github/v/release/384615666/VoiceAec?style=flat-square&amp;label=release&amp;color=2ec489" alt="release"></a>
-  <a href="https://github.com/384615666/VoiceAec/releases"><img src="https://img.shields.io/github/downloads/384615666/VoiceAec/total?style=flat-square&amp;label=downloads&amp;color=f27ba9" alt="downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/384615666/VoiceAec?style=flat-square&amp;color=4fa8e8" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-4fa8e8?style=flat-square&amp;logo=windows&amp;logoColor=white" alt="Windows 10/11">
-  <img src="https://img.shields.io/badge/.NET-10-6d4fc4?style=flat-square&amp;logo=dotnet&amp;logoColor=white" alt=".NET 10">
-  <a href="https://voiceaec.lsjx.xyz/"><img src="https://img.shields.io/badge/website-voiceaec.lsjx.xyz-e8b84b?style=flat-square" alt="Website"></a>
-</p>
+## Signal Flow
 
-<p>
-  <a href="https://voiceaec.lsjx.xyz/">🌐 Website</a> ·
-  <a href="https://voiceaec.lsjx.xyz/manual.html">📖 Manual</a> ·
-  <a href="https://github.com/384615666/VoiceAec/releases/latest">⬇️ Download</a> ·
-  <a href="https://github.com/384615666/VoiceAec/issues">💬 Issues</a> ·
-  <a href="README.md">简体中文</a>
-</p>
+```text
+Microphone (your voice + speaker bleed) ──┐
+                                          ├──► VoiceAec (LocalVQE on CPU) ──► CABLE Input ──► CABLE Output ──► Voice app
+Speaker loopback (WASAPI loopback)      ──┘
+```
 
-</div>
+- Your speakers or headphones stay the Windows playback device as usual.
+- Inference runs locally on CPU in 16 ms frames (~62.5 hops/s) — no cloud, no account, no audio upload.
+- Rule of thumb: **VoiceAec writes to `CABLE Input`; your voice app reads from `CABLE Output`.**
 
-<p align="center">
-  <img src="docs/images/og-cover-site-en.png" width="100%" alt="VoiceAec English cover: app icon and the tagline “Real-Time Echo Cancellation for Windows”, next to a screenshot of the control panel">
-</p>
+## Quick Start
 
-## What it does
+Requirements: Windows 10 / 11 (64-bit; 32-bit, macOS and Linux are not supported), WebView2 runtime (usually preinstalled), a microphone, and speakers or headphones.
 
-When you play games with speakers, your microphone picks up the game audio as well — your teammates end up hearing a second-hand mix of gunfire, music and notifications. Put on a headset or mute the game, normally.
+1. **Download** from [Releases](https://github.com/384615666/VoiceAec/releases/latest) (self-contained, .NET runtime and all models bundled):
+   - `VoiceAec-v*-setup-x64.exe` (recommended): per-user installer with optional VB-CABLE setup (requests UAC once only when installing VB-CABLE or enabling the opt-in LAN firewall rule) and standard uninstall.
+   - `VoiceAec-v*-win-x64.zip` (portable): extract and run; stores `voiceaec.json` next to `VoiceAec.exe` and offers one-click VB-CABLE install from a top banner.
+2. **Install VB-CABLE and reboot.** After rebooting, `CABLE Input` appears under playback devices and `CABLE Output` under recording devices.
+3. **Check device mapping:**
 
-VoiceAec performs neural acoustic echo cancellation locally: the current playback device is looped back as a reference signal, the neural network subtracts it from your microphone, and the cleaned voice is written to a VB-CABLE virtual audio device. Voice apps such as QQ, Oopz, Discord or in-game chat simply use `CABLE Output` as their microphone.
-
-- 🎧 **No headset required** — game audio stays on your speakers, echo disappears from voice chat
-- 🔒 **Fully local** — the model runs on your own CPU; no cloud, no audio uploads
-- 📦 **Self-contained** — the installer bundles the .NET runtime and all models; devices are auto-selected on first launch
-- 🎛 **Two flavors** — a desktop control panel and a one-click OBS audio filter
-
-## Highlights
-
-<!-- Keep this list aligned with the Chinese README (功能一览). -->
-
-| Feature | Description |
-| --- | --- |
-| Three level meters | Microphone / reference loopback / output, -60 to 0 dBFS with peak hold |
-| Four hot-switchable modes | OFF, Balanced v1.2, Aggressive v1.3, Echo-only v1.4 — remembered across launches |
-| Second reference (advanced) | Optional second microphone near a noise source to suppress nearby conversations |
-| Automatic device setup | Default communications mic, default playback device and `CABLE Input` are picked automatically |
-| Device-loss fallback | If a saved device disappears, VoiceAec falls back to system default without overwriting your choice |
-| Pause & mute | Stops capture, inference and output; restores cleanly on resume |
-| Tray-first desktop app | Closing the window keeps audio running; the tray menu handles modes, autostart and exit |
-| Pin default mic | Enabled by default. Sets all three Windows default capture roles to `CABLE Output`. Up to 30 fallback polls (about one minute) at startup, then no polling: the default is restored immediately whenever Windows reports that another app switched it. Turn the switch off to choose another default microphone yourself; not enforced while paused. Enable **Start with Windows** for this to run after reboot. |
-| LAN panel | Loopback-only (`127.0.0.1`) by default so it never triggers Windows Firewall prompts. Opt in via the installer task, `--lan`, or `"lan": "1"` in `voiceaec.json` to open the About dialog's `http://192.168.x.x:8765/` URL on the same Wi-Fi (click to copy; `--no-lan` forces loopback-only) |
-| Bilingual UI | Switch the whole interface between Chinese and English from the About dialog (top-right, next to Close); the choice is remembered and applies to the panel, tray menu and messages. |
-| Frameless window | Custom minimize / maximize / close buttons inside the panel; native top-bar drag, double-click to maximize, smooth 8-edge resize, and crisp responsive fullscreen layouts up to 21:9 ultrawide; maximizing stays on the current monitor and closing hides to the tray. |
-| One-click OBS plugin | Install / uninstall the OBS audio filter from the panel, with backup and rollback |
-| Local HTTP API | `http://127.0.0.1:8765` (auto-shifts up to 8774); user-mode HTTP server (no `HTTP.sys` or URL ACL needed); loopback always allowed, private-LAN peers allowed only when `--lan` is enabled; `X-VoiceAec-Token` required for `/api/*` |
-
-## Quick start
-
-1. **Download** the latest `VoiceAec-v*-setup-x64.exe` (recommended) or the portable `VoiceAec-v*-win-x64.zip` from [Releases](https://github.com/384615666/VoiceAec/releases/latest). The installer is per-user and self-contained (no separate .NET runtime, all models included); only the optional VB-CABLE driver (or opt-in LAN firewall rule) requests administrator rights once.
-2. **Install VB-CABLE** (free virtual audio device). The installer offers it by default; the portable build shows a one-click install banner on first launch. **Reboot** afterwards so `CABLE Input` / `CABLE Output` appear.
-3. **Match the devices**:
-
-   | Where | Choose |
+   | Place | Device |
    | --- | --- |
    | Windows playback (game / music) | Your speakers or headphones |
-   | VoiceAec · reference loopback | The playback device that is actually making sound (auto-selected) |
+   | VoiceAec · reference loopback | The same speakers or headphones (auto-selected) |
    | VoiceAec · output | `CABLE Input` (auto-selected) |
-   | Voice app microphone | `CABLE Output` |
+   | Voice app microphone (Discord / QQ / Oopz / in-game) | `CABLE Output` |
 
-4. **Play.** Open the panel, check the top bar shows *Running*, keep the default *Balanced* mode and start talking.
+4. Launch VoiceAec and keep the default **Balanced (`v1.2`)** mode. If `CABLE Input` is missing, VoiceAec starts paused instead of sending your microphone to speakers; install VB-CABLE, reboot, and click **Re-detect**.
 
-> If `CABLE Input` is missing, VoiceAec opens paused instead of routing your microphone to the speakers (no accidental feedback); install the virtual cable, then use *Re-detect* or restart.
+## Processing Modes
 
-## Processing modes
+| Mode | Parameters | Reference CPU | Notes |
+| --- | --- | --- | --- |
+| **OFF (passthrough)** `off` | None | Lowest | Forwards raw mic audio untouched. Use with headphones or to bypass AEC. |
+| **Balanced** `v1.2` (default) | ~1.3M | ~3% | Best everyday balance of echo removal and natural voice quality. |
+| **Aggressive** `v1.3` | ~4.8M | ~7% | Strongest cancellation for loud speakers or noisy rooms; may slightly thin voice. |
+| **Echo-only** `v1.4` | ~200K | Low | Lightweight model focused on echo while leaving other audio mostly intact; works best close-mic. |
 
-| Mode | Notes | CPU (original test machine) |
-| --- | --- | --- |
-| OFF (passthrough)（关闭直通） | No processing, lowest power; speaker bleed reaches your teammates | Lowest |
-| Balanced v1.2（均衡模式） | Recommended default, good cancellation / voice quality trade-off | ≈3% |
-| Aggressive v1.3（强力模式） | Strongest cancellation, may slightly thin your voice | ≈7% |
-| Echo-only v1.4（纯回声消除模式） | Removes echo while leaving other sounds alone | Low |
+CPU figures measure the VoiceAec process relative to total system CPU on the original test machine and vary by processor (live usage is shown in the top bar). Modes hot-switch from the panel or tray menu and persist across launches.
 
-CPU is measured for the VoiceAec process only, relative to the whole machine, on the original test machine; the panel's top bar shows the current value.
+## Key Features
 
-## OBS plugin
+- **Live meters & runtime stats**: -60 to 0 dBFS meters with peak hold for mic, reference loopback, and output, plus hops/s (~62.5 normal), silent reference hops, output underruns, and passthrough fallbacks.
+- **Hot-swap & device self-healing**: Switch devices without restarting the engine; unplugged devices fall back to system default without overwriting your saved choice and recover automatically when reconnected.
+- **Pin default mic**: Enabled by default; keeps all three Windows default capture roles pinned to `CABLE Output` (up to 30 startup retries over ~1 minute, then event-driven with zero idle polling; inactive while paused).
+- **Second reference (optional)**: Place a second mic near nearby speakers/chatter (or pick a second playback device) to suppress background voices alongside Aggressive mode.
+- **Tray-first desktop app**: Frameless high-DPI window with saved geometry; closing hides to tray while audio keeps running; `--tray` silent autostart; Chinese / English toggle in **About**.
+- **User-mode local HTTP server**: Loopback-only (`127.0.0.1:8765`, auto-shifting up to `8774`) by default — no `HTTP.sys`, no URL ACL, and no Windows Firewall prompt. Opt into private-LAN access via the installer checkbox, `--lan`, or `"lan": "1"` in `voiceaec.json` (no login password; trusted home networks only; `--no-lan` forces loopback-only).
 
-Open the **OBS plugin** dialog from the panel's top bar: it installs the audio filter, models and dependencies into `%ProgramData%\obs-studio\plugins\obs-localvqe`, backing up any existing version first. Quit OBS before installing, then add the **VoiceAec** audio filter to your microphone and pick the desktop/game audio source under **Reference source** (without a reference source the filter only de-noises). Portable OBS and 32-bit OBS are not supported. The OBS plugin carries its own version number (currently 0.4.0), independent of the desktop app.
+## OBS Audio Filter
 
-## Requirements
+Click **OBS Plugin** in the panel top bar to install the filter into `%ProgramData%\obs-studio\plugins\obs-localvqe` (existing installs are backed up and restored on uninstall):
 
-- Windows 10 / 11 (64-bit); 32-bit Windows, macOS and Linux are not supported
-- WebView2 runtime (usually preinstalled)
-- [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) (VB-CABLE)
-- A microphone and a playback device (headphones or speakers)
+1. Quit OBS completely (standard 64-bit OBS installer only; portable and 32-bit OBS are unsupported).
+2. Run the one-click installer from VoiceAec and approve UAC.
+3. Reopen OBS, add the **VoiceAec** audio filter to your microphone, and set **Reference source** to your desktop or game audio source (without a reference source it only denoises).
+4. Pause the desktop app while using the OBS filter so the same mic isn't processed twice. The plugin uses its own version number (currently `0.4.0`).
 
-## Known limitations
+## Known Limitations
 
-- **AEC latency**: buffering is required, so tens of milliseconds of latency is normal. Fine for voice chat, not for professional live instrument monitoring.
-- **Second reference is not universal noise suppression**: it needs a second microphone close to the noise source and can thin your own voice when enabled unnecessarily.
-- **One microphone at a time**: microphone capture is exclusive, so VoiceAec and OBS cannot open the same microphone simultaneously unless you share it.
-- **LAN panel has no password**: it is meant for trusted home networks — never expose it to the public internet.
-- **No code signing**: installers are unsigned, so SmartScreen may warn about an unknown publisher; verify the file name and SHA256 in the release notes before running.
-- **OBS one-click install**: standard (non-portable) 64-bit OBS only.
+- **Latency**: Buffering introduces tens of milliseconds of latency — fine for voice chat, not suitable for live instrument monitoring.
+- **Exclusive mic capture**: VoiceAec and OBS cannot capture the same microphone exclusively at the same time.
+- **Second reference trade-off**: Needs a mic physically close to the noise source; leaving it on unnecessarily can thin your own voice.
+- **Unsigned binaries**: Releases are not commercially code-signed, so SmartScreen may show an unknown publisher warning. Check filenames and SHA256 hashes in the release notes before running.
 
-## Build from source
+## Build from Source
+
+Requires .NET 10 SDK (`net10.0-windows`, x64) and Node.js for the frontend test:
 
 ```powershell
 dotnet build -c Release
@@ -119,23 +85,10 @@ dotnet run --project tests/VoiceAec.Tests.csproj -c Release
 node tests/frontend.test.cjs
 ```
 
-Target framework `net10.0-windows` (WinForms + WebView2); see the [Chinese README](README.md#从源码构建) for the native dependencies (`liblocalvqe.dll`, `ggml*.dll`, MSYS2 runtime) that must be copied into the output folder.
+Copy native binaries (`liblocalvqe.dll`, `ggml*.dll`, and MSYS2 ucrt64 runtimes `libgcc_s_seh-1.dll`, `libstdc++-6.dll`, `libwinpthread-1.dll`) into `bin/Release/net10.0-windows/` and place `.gguf` models under `models\`. See the [Chinese README](README.md) for full CLI flags, HTTP API endpoints, and packaging commands, and [native/README.md](native/README.md) for building the native library.
 
-## Documentation
+## License & Credits
 
-The full documentation is currently written in Chinese:
+Application code is licensed under the [MIT License](LICENSE). Bundled third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-- [图文使用手册 / illustrated manual](https://voiceaec.lsjx.xyz/manual.html) — installation, devices, modes, OBS, LAN panel, troubleshooting
-- [中文 README](README.md) — full feature list, advanced options, HTTP API, CLI flags, build details
-- [docs/](docs/) — release notes and validation records
-
-## License
-
-Application code is released under the [MIT License](LICENSE). Third-party components bundled in release packages (inference engine, models, ggml, runtime libraries) are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-<div align="center">
-<br>
-
-If VoiceAec helps your voice chat, consider giving it a ⭐ Star — and share the manual with someone whose teammates keep hearing their speakers.
-
-</div>
+- [LocalVQE](https://github.com/localai-org/LocalVQE) (Apache-2.0) · [ggml](https://github.com/ggml-org/ggml) · [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) · [Microsoft WebView2](https://learn.microsoft.com/microsoft-edge/webview2/) · [NAudio](https://github.com/naudio/NAudio)

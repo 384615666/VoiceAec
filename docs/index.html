@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VoiceAec · Windows 实时回声消除，不戴耳机也能开黑</title>
-  <meta name="description" content="VoiceAec 是 Windows 上的实时回声消除工具：游戏照常外放，它在本机把音箱的声音从麦克风里减掉，队友听到的主要是你说话。免费开源，v0.6.4。">
+  <title>VoiceAec · Windows 本地实时回声消除</title>
+  <meta name="description" content="VoiceAec 是 Windows 上的本地实时回声消除工具：音箱照常外放游戏和音乐，本机用 LocalVQE 神经网络消除麦克风里的外放串音。免费开源，v0.6.4。">
   <meta name="theme-color" content="#fff9f5">
   <meta name="color-scheme" content="light">
   <link rel="canonical" href="https://voiceaec.lsjx.xyz/">
@@ -14,16 +14,16 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="VoiceAec">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="VoiceAec · 不戴耳机，也能好好开黑">
-  <meta property="og:description" content="游戏照常外放，VoiceAec 在本机实时把音箱的声音从麦克风里减掉。Windows 10/11 · v0.6.4 · MIT 开源。">
+  <meta property="og:title" content="VoiceAec · Windows 本地实时回声消除">
+  <meta property="og:description" content="音箱照常外放游戏和音乐，VoiceAec 在本机把外放串音从麦克风里实时消掉。Windows 10/11 · v0.6.4 · MIT 开源。">
   <meta property="og:image" content="https://voiceaec.lsjx.xyz/images/og-cover-site.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="VoiceAec：不戴耳机，也能好好开黑">
+  <meta property="og:image:alt" content="VoiceAec：Windows 本地实时回声消除">
   <meta property="og:url" content="https://voiceaec.lsjx.xyz/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="VoiceAec · 不戴耳机，也能好好开黑">
-  <meta name="twitter:description" content="游戏照常外放，VoiceAec 在本机实时把音箱的声音从麦克风里减掉，队友听到的主要是你说话。">
+  <meta name="twitter:title" content="VoiceAec · Windows 本地实时回声消除">
+  <meta name="twitter:description" content="音箱照常外放游戏和音乐，VoiceAec 在本机把外放串音从麦克风里实时消掉。">
   <meta name="twitter:image" content="https://voiceaec.lsjx.xyz/images/og-cover-site.png">
 
   <link rel="stylesheet" href="site.css">
@@ -32,7 +32,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "VoiceAec",
-    "description": "Windows 上的本地实时回声消除工具。麦克风与扬声器回采进入本机神经网络，处理后的声音输出到 VB-CABLE。",
+    "description": "Windows 本机实时回声消除工具。麦克风与扬声器回采进入 LocalVQE 神经网络，处理后的语音经 VB-CABLE 输出给语音软件。",
     "url": "https://voiceaec.lsjx.xyz/",
     "downloadUrl": "https://github.com/384615666/VoiceAec/releases/latest",
     "softwareVersion": "0.6.4",
@@ -71,7 +71,6 @@
   <symbol id="i-tray" viewBox="0 0 24 24"><path d="M4 4h16v11H4z"/><path d="M2 15h20v5H2z"/><path d="M8 9h8"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5"/></symbol>
   <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
-  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></symbol>
@@ -80,9 +79,7 @@
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-gamepad" viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 12l4-4"/><path d="M3 12h2M19 12h2M12 3v2M12 19v2"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
 </svg>
 
@@ -96,12 +93,12 @@
 
     <nav class="nav-menu" id="navMenu" aria-label="主导航">
       <a href="#why">原理</a>
-      <a href="#features">功能</a>
+      <a href="#features">特性</a>
       <a href="#modes">模式</a>
-      <a href="#scenes">场景</a>
+      <a href="#scenes">搭配</a>
       <a href="#download">下载</a>
       <a href="#faq">常见问题</a>
-      <a href="manual.html">使用手册</a>
+      <a href="manual.html">图文手册</a>
       <a class="nav-mobile-link" href="https://github.com/384615666/VoiceAec" target="_blank" rel="noopener">
         GitHub 仓库
         <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
@@ -130,12 +127,12 @@
   <!-- HERO -->
   <section class="hero" id="top">
     <div class="wrap hero-copy">
-      <p class="eyebrow hero-eyebrow"><span class="live-dot" aria-hidden="true"></span>Windows 10 / 11 · v0.6.4 · 免费开源</p>
+      <p class="eyebrow hero-eyebrow"><span class="live-dot" aria-hidden="true"></span>Windows 10 / 11 64 位 · v0.6.4 · MIT 开源</p>
       <h1>
-        <span class="h1-line">不戴耳机，</span>
-        <span class="h1-line h1-accent">也能好好开黑</span>
+        <span class="h1-line">音箱照常外放，</span>
+        <span class="h1-line h1-accent">语音不带回声</span>
       </h1>
-      <p class="hero-lead">VoiceAec 是 Windows 上的实时回声消除工具。游戏和队友语音照常从音箱外放，它在本机把这些声音从麦克风里减掉，队友听到的主要是你说话。</p>
+      <p class="hero-lead">Windows 本机实时回声消除工具。游戏和语音照常从音箱播放，VoiceAec 用 LocalVQE 神经网络把外放串音从麦克风里减掉，再经虚拟声卡送给语音软件。</p>
       <div class="hero-actions">
         <a class="btn btn-primary btn-lg" href="#download">
           <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
@@ -143,154 +140,31 @@
         </a>
         <a class="btn btn-soft btn-lg" href="manual.html">
           <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
-          查看使用手册
+          查看图文手册
         </a>
       </div>
       <p class="hero-note">
-        <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>无需注册</span>
-        <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>音频不上传</span>
-        <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>安装包自带 VB-CABLE</span>
+        <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>音频不出本机</span>
+        <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>免装 .NET 运行时</span>
+        <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>安装包内置 VB-CABLE</span>
       </p>
     </div>
 
     <div class="wrap hero-stage" id="demo">
       <div class="demo-shell">
         <div class="demo-topline">
-          <span class="demo-badge"><span class="demo-live-dot" aria-hidden="true"></span>可点击的界面原型 · 不读取麦克风，也不改系统设置</span>
-          <a class="demo-manual-link" href="manual.html#first-run">看真实界面截图 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+          <span class="demo-badge"><span class="demo-live-dot" aria-hidden="true"></span>桌面端真实面板预览（纯前端模拟，可直接点选）</span>
+          <a class="demo-manual-link" href="manual.html#first-run">界面各区说明 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </div>
 
-        <div class="demo-panel" id="demoPanel" data-mode="v1.2" role="group" aria-label="VoiceAec 控制面板交互原型">
-          <div class="demo-topbar">
-            <div class="demo-brand">
-              <img src="images/icon-256.png" alt="" width="34" height="34">
-              <div><strong>VoiceAec</strong><span>本地实时音频控制台</span></div>
-            </div>
-
-            <div class="demo-status" id="demoStatus">
-              <span class="demo-status-dot" aria-hidden="true"></span>
-              <span id="demoStatusText">运行中 · 00:12</span>
-            </div>
-            <div class="demo-cpu"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg><span>CPU <b id="demoCpu">3.1%</b></span></div>
-
-            <div class="demo-actions">
-              <button class="demo-obs" id="demoObs" type="button">OBS 插件</button>
-              <label class="demo-switch" for="demoRef2">
-                <input type="checkbox" id="demoRef2">
-                <span class="demo-switch-track" aria-hidden="true"></span>
-                第二参考
-              </label>
-              <label class="demo-switch" for="demoAutostart">
-                <input type="checkbox" id="demoAutostart" checked>
-                <span class="demo-switch-track" aria-hidden="true"></span>
-                开机自启
-              </label>
-              <span class="demo-mode-badge">当前模式 <b id="demoModeBadge">均衡模式</b></span>
-              <button class="demo-pause" id="demoPause" type="button" aria-pressed="false">暂停并静音</button>
-            </div>
-          </div>
-
-          <div class="demo-levels" id="demoLevels">
-            <article class="demo-level demo-tone-mint" data-demo-level="mic">
-              <div class="demo-level-head">
-                <span class="demo-level-icon"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span>
-                <div class="demo-level-title"><strong>麦克风</strong><span class="demo-level-pill">输入</span></div>
-                <b class="demo-db" id="demoMicDb">-38.4<span>dB</span></b>
-              </div>
-              <div class="demo-device-wrap">
-                <select class="demo-device" aria-label="选择麦克风设备">
-                  <option>麦克风 (USB Audio Device)</option>
-                  <option>麦克风 (Realtek(R) Audio)</option>
-                  <option data-warn="麦克风选成 CABLE Output，会把 VoiceAec 自己的输出又收回来。这里应选真实麦克风">CABLE Output (VB-Audio Virtual Cable)</option>
-                </select>
-              </div>
-              <div class="demo-meter" id="demoMicMeter" aria-hidden="true"></div>
-              <div class="demo-level-foot"><span>缓冲 8 ms</span><span>峰值 <b class="demo-peak">-35.2 dB</b></span></div>
-            </article>
-
-            <article class="demo-level demo-tone-berry" data-demo-level="ref">
-              <div class="demo-level-head">
-                <span class="demo-level-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg></span>
-                <div class="demo-level-title"><strong>参考回采</strong><span class="demo-level-pill" id="demoRefPill">播放中</span></div>
-                <b class="demo-db" id="demoRefDb">-26.1<span>dB</span></b>
-              </div>
-              <div class="demo-device-wrap">
-                <select class="demo-device" aria-label="选择参考回采设备">
-                  <option>扬声器 (Realtek(R) Audio)</option>
-                  <option>耳机 (USB Audio Device)</option>
-                  <option data-warn="参考回采选成 CABLE Input，就听不到音箱在放什么，回声消不掉。这里应选正在出声的耳机或音箱">CABLE Input (VB-Audio Virtual Cable)</option>
-                </select>
-              </div>
-              <div class="demo-meter" id="demoRefMeter" aria-hidden="true"></div>
-              <div class="demo-level-foot"><span>缓冲 0 ms</span><span>峰值 <b class="demo-peak">-23.4 dB</b></span></div>
-            </article>
-
-            <article class="demo-level demo-tone-blue" data-demo-level="out">
-              <div class="demo-level-head">
-                <span class="demo-level-icon"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg></span>
-                <div class="demo-level-title"><strong>输出</strong><span class="demo-level-pill">输出</span></div>
-                <b class="demo-db" id="demoOutDb">-41.7<span>dB</span></b>
-              </div>
-              <div class="demo-device-wrap">
-                <select class="demo-device" aria-label="选择输出设备">
-                  <option>CABLE Input (VB-Audio Virtual Cable)</option>
-                  <option data-warn="输出选成扬声器，会把处理后的麦克风直接播出来，容易啸叫。这里应选 CABLE Input">扬声器 (Realtek(R) Audio)</option>
-                </select>
-              </div>
-              <div class="demo-meter" id="demoOutMeter" aria-hidden="true"></div>
-              <div class="demo-level-foot"><span>缓冲 32 ms</span><span>峰值 <b class="demo-peak">-38.9 dB</b></span></div>
-            </article>
-
-            <article class="demo-level demo-tone-violet" data-demo-level="ref2" id="demoRef2Card" hidden>
-              <div class="demo-level-head">
-                <span class="demo-level-icon"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span>
-                <div class="demo-level-title"><strong>第二参考</strong><span class="demo-level-pill">噪声参考</span></div>
-                <b class="demo-db" id="demoRef2Db">-31.5<span>dB</span></b>
-              </div>
-              <div class="demo-device-wrap">
-                <select class="demo-device" aria-label="选择第二参考设备">
-                  <option>第二只麦克风（放在旁人附近）</option>
-                  <option>第二个播放设备</option>
-                </select>
-              </div>
-              <div class="demo-meter" id="demoRef2Meter" aria-hidden="true"></div>
-              <div class="demo-level-foot"><span>缓冲 0 ms</span><span>峰值 <b class="demo-peak">-28.6 dB</b></span></div>
-            </article>
-          </div>
-
-          <div class="demo-modes">
-            <div class="demo-subhead"><strong>处理模式</strong><span>点卡片立即切换</span></div>
-            <div class="demo-mode-grid" id="demoModeGrid">
-              <button class="demo-mode" type="button" data-mode="off" aria-pressed="false">
-                <span class="demo-mode-dot" aria-hidden="true"></span><strong>关闭（直通）</strong>
-                <small>原声直通，不经过模型</small>
-              </button>
-              <button class="demo-mode is-active" type="button" data-mode="v1.2" aria-pressed="true">
-                <span class="demo-mode-dot" aria-hidden="true"></span><strong>均衡模式</strong>
-                <small>推荐默认 · 日常外放</small>
-              </button>
-              <button class="demo-mode" type="button" data-mode="v1.3" aria-pressed="false">
-                <span class="demo-mode-dot" aria-hidden="true"></span><strong>强力模式</strong>
-                <small>大音量外放 / 嘈杂环境</small>
-              </button>
-              <button class="demo-mode" type="button" data-mode="v1.4" aria-pressed="false">
-                <span class="demo-mode-dot" aria-hidden="true"></span><strong>纯回声消除模式</strong>
-                <small>近场麦克风 / 房间回音</small>
-              </button>
-            </div>
-          </div>
-
-          <div class="demo-stats">
-            <div><span>处理时长</span><b id="demoUptime">00:12</b></div>
-            <div><span>累计推理跳数</span><b id="demoHops">742</b><em>跳</em></div>
-            <div><span>每秒推理</span><b id="demoRate">62.5</b><em>跳/秒</em></div>
-            <div><span>参考静默跳数</span><b id="demoSilent">12</b><em>跳</em></div>
-            <div><span>输出补零次数</span><b id="demoUnderruns">8</b><em>次</em></div>
-            <div><span>降级直通次数</span><b id="demoFallback">0</b><em>次</em></div>
-          </div>
+        <div class="live-panel-viewport" id="livePanelViewport">
+          <iframe
+            class="live-panel-frame"
+            id="livePanelFrame"
+            src="panel-preview.html?chrome=1"
+            title="VoiceAec v0.6.4 桌面控制面板真实界面预览"
+            loading="eager"></iframe>
         </div>
-
-        <div class="demo-toast" id="demoToast" role="status" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -300,19 +174,19 @@
     <div class="wrap">
       <div class="section-head" data-reveal>
         <div>
-          <p class="eyebrow">原理</p>
-          <h2>音箱里的声音，<br>会被麦克风再收一遍</h2>
+          <p class="eyebrow">工作原理</p>
+          <h2>把音箱串音从麦克风里减掉</h2>
         </div>
-        <p class="lead">所以队友会听到你的游戏声，还有他们自己的回声。VoiceAec 同时听麦克风和扬声器正在放的声音，把后者从前者里减掉，再交给语音软件。</p>
+        <p class="lead">外放打游戏时，麦克风会同时录进你说话和音箱里的声音。VoiceAec 通过 WASAPI 回采当前播放设备作为参考信号，把后者实时扣除后再交给语音软件。</p>
       </div>
 
       <div class="contrast">
         <article class="contrast-panel is-bad" data-reveal>
-          <span class="panel-label"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>没有 VoiceAec</span>
-          <h3>队友听到整个房间</h3>
-          <p>你的说话声、音箱里的游戏声、队友自己的语音，一起进了麦克风。想让对方听清楚，只能戴耳机，或者把音量压得很低。</p>
+          <span class="panel-label"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>未开启</span>
+          <h3>人声、游戏声和回声混在一起</h3>
+          <p>麦克风离音箱近时，游戏音效、音乐和队友自己的说话声都会被二次收进麦里，想让对方听清通常只能戴耳机或压低音量。</p>
           <div class="wave-box" aria-hidden="true">
-            <div class="wave-labels"><span>队友听到的</span><span class="wave-bad">人声 + 游戏声 + 回声</span></div>
+            <div class="wave-labels"><span>传给语音软件的信号</span><span class="wave-bad">人声 + 音箱串音 + 回声</span></div>
             <svg class="wave-art" viewBox="0 0 480 120" preserveAspectRatio="none">
               <path class="wave-baseline" d="M0 60H480"/>
               <path class="wave-line" d="M0 61 10 34 18 84 27 22 36 96 45 44 54 71 63 18 72 89 81 51 90 104 99 33 108 76 117 14 126 92 135 48 144 67 153 26 162 98 171 42 180 79 189 20 198 90 207 55 216 69 225 30 234 101 243 46 252 74 261 24 270 88 279 39 288 66 297 31 306 95 315 52 324 78 333 19 342 87 351 43 360 70 369 28 378 93 387 49 396 64 405 35 414 82 423 45 432 72 441 30 450 88 459 53 470 66 480 58"/>
@@ -320,7 +194,7 @@
             </svg>
           </div>
           <div class="tag-row">
-            <span>得戴耳机</span><span>或把音量压低</span><span>队友听到自己的回声</span>
+            <span>游戏声串麦</span><span>队友听见自己回声</span><span>被迫戴耳机或压低音量</span>
           </div>
         </article>
 
@@ -329,11 +203,11 @@
         </div>
 
         <article class="contrast-panel is-good" data-reveal>
-          <span class="panel-label"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>开着 VoiceAec</span>
-          <h3>减掉音箱，留下你的声音</h3>
-          <p>麦克风和参考回采（扬声器正在放的声音）一起进入本机模型。扬声器那部分被减掉，剩下的人声写进虚拟声卡，语音软件从那里取声音。</p>
+          <span class="panel-label"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>开启 VoiceAec</span>
+          <h3>扣除音箱声，保留干净人声</h3>
+          <p>麦克风与播放设备回采同时进入本机 LocalVQE 模型，扣除参考音后写入 VB-CABLE 虚拟声卡，语音软件直接从那里取音。</p>
           <div class="wave-box" aria-hidden="true">
-            <div class="wave-labels"><span>队友听到的</span><span class="wave-good">主要是你的说话声</span></div>
+            <div class="wave-labels"><span>传给语音软件的信号</span><span class="wave-good">处理后的干净人声</span></div>
             <svg class="wave-art" viewBox="0 0 480 120" preserveAspectRatio="none">
               <path class="wave-baseline" d="M0 60H480"/>
               <path class="wave-line" d="M0 60C24 60 32 49 56 49S92 70 116 70 150 45 174 45 208 74 232 74 266 50 290 50 324 69 348 69 382 48 406 48 442 63 480 60"/>
@@ -341,23 +215,23 @@
             </svg>
           </div>
           <div class="tag-row">
-            <span>游戏照常外放</span><span>不用戴耳机</span><span>语音软件选 CABLE Output</span>
+            <span>音箱照常外放</span><span>本机实时扣除串音</span><span>语音软件选 CABLE Output</span>
           </div>
         </article>
       </div>
 
-      <p class="fine-print" data-reveal>效果取决于麦克风位置、音量和房间。VoiceAec 不保证完全消除，但能明显压低外放串音。</p>
+      <p class="fine-print" data-reveal>实际效果受麦克风距离、外放音量和房间混响影响；麦克风离嘴近一点、音箱别开到破音，消除会更干净。</p>
 
       <div class="routing" data-reveal>
         <div class="routing-head">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg>接线只要记住四个位置</h3>
-          <span class="routing-hint">最常见的错误：两个 CABLE 选反</span>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg>四个设备怎么对应</h3>
+          <span class="routing-hint">注意：两个 CABLE 别选反</span>
         </div>
         <ol class="routing-steps">
-          <li><span>游戏 / 音乐的播放设备</span><b>耳机或音箱</b><small>和平时一样，不用改</small></li>
-          <li><span>VoiceAec 参考回采</span><b>同一个耳机或音箱</b><small>告诉 VoiceAec 正在放什么</small></li>
-          <li><span>VoiceAec 输出</span><b>CABLE Input</b><small>处理后的声音写进虚拟声卡</small></li>
-          <li><span>语音软件的麦克风</span><b>CABLE Output</b><small>从虚拟声卡取处理后的声音</small></li>
+          <li><span>Windows 播放设备</span><b>你的音箱或耳机</b><small>保持原样，游戏和音乐正常外放</small></li>
+          <li><span>VoiceAec 参考回采</span><b>同一个音箱或耳机</b><small>首次启动自动选中默认播放设备</small></li>
+          <li><span>VoiceAec 输出</span><b>CABLE Input</b><small>处理后的语音写进虚拟声卡</small></li>
+          <li><span>语音软件的麦克风</span><b>CABLE Output</b><small>QQ / Oopz / Discord 从这里取音</small></li>
         </ol>
       </div>
     </div>
@@ -368,22 +242,22 @@
     <div class="wrap">
       <div class="section-head" data-reveal>
         <div>
-          <p class="eyebrow">功能</p>
-          <h2>设好一次，<br>之后基本不用管</h2>
+          <p class="eyebrow">特性</p>
+          <h2>配好一次，平时丢托盘就行</h2>
         </div>
-        <p class="lead">开机自启后待在托盘里，设备和模式都会记住，拔掉设备会自动回退。真要调整，面板里点一下就生效；界面支持中文 / English 一键切换，窗口控制也集成在面板右上角。</p>
+        <p class="lead">首次启动自动绑定设备和虚拟声卡，支持热插拔自愈、固定默认麦克风与开机静默自启；「关于」右上角可随时切换中文 / English。</p>
       </div>
 
       <div class="bento">
         <article class="feature-card feature-wide tone-mint" data-reveal>
           <div class="feature-top">
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
-            <span class="feature-tag">实时</span>
+            <span class="feature-tag">本地推理</span>
           </div>
           <div class="feature-split">
             <div>
-              <h3>每 16 毫秒处理一次</h3>
-              <p>回声消除（AEC）把麦克风和参考回采一起送进 LocalVQE 神经网络，在本机 CPU 上推理，不联网。音频按 16 毫秒切成一段，称为一跳，正常每秒约 62.5 跳。</p>
+              <h3>每 16 毫秒实时推理一帧</h3>
+              <p>LocalVQE 神经网络直接在本机 CPU 上运行，正常处理速率约 62.5 跳/秒，无需独立显卡，不联网、不上传任何音频数据。</p>
             </div>
             <div class="latency-tile" aria-hidden="true">
               <span class="latency-num">16</span>
@@ -392,7 +266,7 @@
             </div>
           </div>
           <div class="feature-meta">
-            <span>LocalVQE 神经网络</span><span>模型随安装包</span><span>不联网推理</span>
+            <span>LocalVQE + ggml</span><span>模型随包内置</span><span>无需显卡</span>
           </div>
         </article>
 
@@ -401,11 +275,11 @@
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></span>
             <span class="feature-tag">四种模式</span>
           </div>
-          <h3>强度按场景切换</h3>
-          <p>四种模式对应不同大小的模型。点一下立即生效，不用重启，下次启动自动恢复。</p>
+          <h3>四档模型随时热切换</h3>
+          <p>不同环境按需换模型，点击即生效不用重启，所选模式自动保存。</p>
           <ul class="mini-modes">
             <li><span class="mini-dot dot-amber"></span>关闭直通<small>OFF</small></li>
-            <li class="is-current"><span class="mini-dot dot-mint"></span>均衡 v1.2<small>推荐</small></li>
+            <li class="is-current"><span class="mini-dot dot-mint"></span>均衡 v1.2<small>默认</small></li>
             <li><span class="mini-dot dot-berry"></span>强力 v1.3<small>最强</small></li>
             <li><span class="mini-dot dot-blue"></span>纯回声消除 v1.4<small>近场</small></li>
           </ul>
@@ -415,42 +289,42 @@
           <div class="feature-top">
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></span>
           </div>
-          <h3>换设备不用重启</h3>
-          <p>换耳机、换麦克风，在下拉里重新选就行。设备被拔掉时自动改用系统默认，接回后重新选择或点「重新检测」。</p>
+          <h3>热插拔与断线自愈</h3>
+          <p>换耳机或麦克风在下拉里点选即切。设备拔出时临时回退系统默认且不覆盖配置，插回后自动恢复出声。</p>
           <div class="swap-visual" aria-hidden="true">
             <span class="swap-pill"><svg class="icon"><use href="#i-headphones"/></svg>耳机</span>
             <span class="swap-icon"><svg class="icon"><use href="#i-refresh"/></svg></span>
             <span class="swap-pill"><svg class="icon"><use href="#i-mic"/></svg>麦克风</span>
           </div>
-          <div class="feature-meta"><span>选择会记住</span><span>缺设备自动回退</span></div>
+          <div class="feature-meta"><span>热切换不停引擎</span><span>拔出自动等待插回</span></div>
         </article>
 
         <article class="feature-card feature-small tone-berry" data-reveal>
           <div class="feature-top">
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span>
           </div>
-          <h3>第二参考</h3>
-          <p>网吧、宿舍里旁人说话也会进麦。把第二只麦克风放在旁人那一侧，给模型多一路噪声参考。</p>
+          <h3>第二参考压旁人说话</h3>
+          <p>网吧或宿舍里旁边人的声音也容易进麦。多接一只麦克风放噪声源附近（或选第二路播放设备），给模型多一路噪声参考。</p>
           <div class="ref-visual" aria-hidden="true">
             <span class="ref-mic"><svg class="icon"><use href="#i-mic"/></svg><em>主麦</em></span>
             <span class="ref-line"></span>
             <span class="ref-mic is-second"><svg class="icon"><use href="#i-mic"/></svg><em>第二参考</em></span>
           </div>
-          <div class="feature-meta"><span>建议配强力模式</span><span>也可选第二个播放设备</span></div>
+          <div class="feature-meta"><span>建议配强力模式</span><span>也可选第二播放设备</span></div>
         </article>
 
         <article class="feature-card feature-small tone-amber" data-reveal>
           <div class="feature-top">
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-tray"/></svg></span>
           </div>
-          <h3>关窗口不等于退出</h3>
-          <p>点 X 只是收起面板，处理在托盘里继续。开机自启时静默进托盘，不弹窗。要退出，右键托盘图标。</p>
+          <h3>托盘常驻与固定默认麦</h3>
+          <p>关窗口只收进托盘不断音，开机自启静默后台运行；默认开启「固定默认麦克风」，防止开机或其他软件把默认输入抢走。</p>
           <div class="tray-visual" aria-hidden="true">
             <span class="tray-window"><svg class="icon"><use href="#i-monitor"/></svg><em>X</em></span>
             <span class="tray-arrow"><svg class="icon"><use href="#i-arrow-right"/></svg></span>
-            <span class="tray-app"><svg class="icon"><use href="#i-tray"/></svg><em>仍在后台</em></span>
+            <span class="tray-app"><svg class="icon"><use href="#i-tray"/></svg><em>后台运行</em></span>
           </div>
-          <div class="feature-meta"><span>开机自启</span><span>记住暂停状态</span><span>记住窗口位置</span></div>
+          <div class="feature-meta"><span>事件驱动零轮询</span><span>记住窗口与暂停状态</span></div>
         </article>
 
         <article class="feature-card feature-obs tone-mint" data-reveal>
@@ -459,9 +333,9 @@
               <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-film"/></svg></span>
               <span class="feature-tag">OBS 插件</span>
             </div>
-            <h3>直播和录制也能用</h3>
-            <p>在面板里一键把 VoiceAec 滤镜装进 OBS，给麦克风加上滤镜，参考源选桌面音频。适合录屏、直播时只想在 OBS 里处理麦克风的人。</p>
-            <div class="feature-meta"><span>普通安装版 OBS 64 位</span><span>先退出 OBS 再安装</span></div>
+            <h3>内置 OBS 音频滤镜一键安装</h3>
+            <p>录屏或直播想直接在 OBS 里消回声，顶栏点一下即可装到 64 位标准版 OBS，带旧版备份和一键回滚，装完把滤镜参考源选为桌面音频。</p>
+            <div class="feature-meta"><span>64 位标准版 OBS</span><span>安装前先退出 OBS</span></div>
           </div>
           <div class="obs-chain" aria-hidden="true">
             <span class="obs-node"><svg class="icon"><use href="#i-mic"/></svg>OBS 麦克风</span>
@@ -480,14 +354,14 @@
     <div class="wrap">
       <div class="section-head" data-reveal>
         <div>
-          <p class="eyebrow">模式</p>
-          <h2>先用均衡，<br>不够再换强力</h2>
+          <p class="eyebrow">处理模式</p>
+          <h2>四种模式参数对比</h2>
         </div>
-        <p class="lead">关闭（直通）不经过模型，另外三种用的是大小不同的模型。强力消得最彻底，CPU 也最高；纯回声消除最轻。在面板或托盘里随时切换。</p>
+        <p class="lead">日常外放保持默认的均衡模式即可；音量大或环境嘈杂再切强力模式，戴耳机切关闭直通。面板和托盘都能随时热切。</p>
       </div>
 
       <div class="mode-board" data-reveal>
-        <p class="scroll-hint">推荐先用均衡 v1.2 · 左右滑动对比</p>
+        <p class="scroll-hint">默认推荐均衡 v1.2 · 窄屏可左右滑动</p>
         <div class="mode-scroll">
           <table class="mode-table">
             <caption class="sr-only">VoiceAec 四种处理模式对比</caption>
@@ -497,32 +371,32 @@
                 <th scope="col">
                   <span class="mode-kicker"><span class="mode-dot"></span>OFF</span>
                   <span class="mode-title">关闭（直通）</span>
-                  <span class="mode-sub">原声转发，不经过模型</span>
+                  <span class="mode-sub">原声转发，不做处理</span>
                 </th>
                 <th scope="col">
-                  <span class="mode-kicker"><span class="mode-dot"></span>v1.2 · 推荐默认</span>
+                  <span class="mode-kicker"><span class="mode-dot"></span>v1.2 · 默认</span>
                   <span class="mode-title">均衡模式</span>
-                  <span class="mode-sub">消得干净，人声自然</span>
+                  <span class="mode-sub">消除干净，人声自然</span>
                 </th>
                 <th scope="col">
-                  <span class="mode-kicker"><span class="mode-dot"></span>v1.3 · 消得最彻底</span>
+                  <span class="mode-kicker"><span class="mode-dot"></span>v1.3 · 最强</span>
                   <span class="mode-title">强力模式</span>
-                  <span class="mode-sub">大音量外放、嘈杂环境</span>
+                  <span class="mode-sub">大音量外放 / 嘈杂环境</span>
                 </th>
                 <th scope="col">
-                  <span class="mode-kicker"><span class="mode-dot"></span>v1.4 · 近场</span>
+                  <span class="mode-kicker"><span class="mode-dot"></span>v1.4 · 轻量</span>
                   <span class="mode-title">纯回声消除模式</span>
-                  <span class="mode-sub">只消回声，尽量保留人声</span>
+                  <span class="mode-sub">只针对回声，尽量保留原声</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row">适合</th>
+                <th scope="row">适用场景</th>
                 <td>戴耳机 / 音乐监听</td>
-                <td>日常开黑 / 外放音箱</td>
-                <td>网吧 / 大音量外放</td>
-                <td>房间回音 / 近场麦克风</td>
+                <td>日常外放开黑 / 会议</td>
+                <td>宿舍 / 网吧 / 大音量外放</td>
+                <td>近场麦克风 / 房间回音</td>
               </tr>
               <tr>
                 <th scope="row">模型参数</th>
@@ -532,17 +406,17 @@
                 <td><b>约 20 万</b></td>
               </tr>
               <tr>
-                <th scope="row">程序 CPU</th>
+                <th scope="row">参考 CPU</th>
                 <td>最低</td>
                 <td><b>较低（约 3%）</b></td>
                 <td><b>中等（约 7%）</b></td>
                 <td><b>低</b></td>
               </tr>
               <tr>
-                <th scope="row">代价</th>
+                <th scope="row">取舍</th>
                 <td>外放串音原样传给对方</td>
-                <td>很少，日常首选</td>
-                <td>可能轻微削弱人声</td>
+                <td>日常最均衡</td>
+                <td>偶尔可能轻微削弱人声</td>
                 <td>麦克风离得远时效果有限</td>
               </tr>
             </tbody>
@@ -551,16 +425,16 @@
       </div>
 
       <div class="mode-guide" data-reveal>
-        <span class="guide-title"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>怎么选</span>
+        <span class="guide-title"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>快速选择</span>
         <div class="guide-steps">
           <span class="guide-step">戴耳机 → 关闭直通</span>
           <span class="guide-step">日常外放 → 均衡 v1.2</span>
-          <span class="guide-step">还听到回声 → 强力 v1.3</span>
-          <span class="guide-step">人声被削 → 回均衡</span>
+          <span class="guide-step">还有串音 → 强力 v1.3</span>
+          <span class="guide-step">人声发闷 → 切回均衡</span>
         </div>
       </div>
 
-      <p class="fine-print" data-reveal>CPU 数字来自原测试机器，只统计 VoiceAec 进程，换台电脑会不一样。AEC 需要缓冲，几十毫秒的延迟属于正常。切换的模式写入 <code>voiceaec.json</code>，下次启动自动恢复；命令行 <code>--model</code> 只影响本次启动。</p>
+      <p class="fine-print" data-reveal>CPU 数值仅统计 VoiceAec 单个进程并按整机 CPU 折算（与任务管理器口径一致，取自测试机，不同处理器差异较大，顶栏可实时查看）。AEC 需要音频缓冲，几十毫秒延迟属于正常现象，语音聊天无感，不适合专业实时乐器监听。</p>
     </div>
   </section>
 
@@ -569,23 +443,23 @@
     <div class="wrap">
       <div class="section-head" data-reveal>
         <div>
-          <p class="eyebrow">场景</p>
-          <h2>找到你的场景，<br>照着设就行</h2>
+          <p class="eyebrow">常见搭配</p>
+          <h2>不同环境的推荐配法</h2>
         </div>
-        <p class="lead">四种常见用法，每种都写好了模式、参考回采和语音软件里该选什么。</p>
+        <p class="lead">四种常见用法对应的推荐模式和设备选法，按这套配好基本不用反复调。</p>
       </div>
 
       <div class="scene-grid">
         <article class="scene-card scene-mint" data-reveal>
           <div class="scene-top">
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg></span>
-            <span class="scene-tag">最常见</span>
+            <span class="scene-tag">日常外放</span>
           </div>
-          <h3>外放开黑</h3>
-          <p>游戏声和队友语音从音箱放出来，队友听到的主要是你说话。耳机想摘就摘。</p>
+          <h3>音箱外放开黑</h3>
+          <p>游戏声和队友语音照常从桌面音箱外放，不用为了防回声一直捂着耳机。</p>
           <div class="recipe">
             <div class="recipe-row"><span>模式</span><b>均衡 v1.2</b></div>
-            <div class="recipe-row"><span>参考回采</span><b>你外放的音箱</b></div>
+            <div class="recipe-row"><span>参考回采</span><b>正在出声的音箱</b></div>
             <div class="recipe-row"><span>语音麦克风</span><b><code>CABLE Output</code></b></div>
           </div>
         </article>
@@ -595,26 +469,26 @@
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>
             <span class="scene-tag">旁人噪声</span>
           </div>
-          <h3>网吧 / 宿舍</h3>
-          <p>除了自己音箱的回声，旁边人的说话声也会进麦。第二参考给模型多一路噪声信息。</p>
+          <h3>宿舍 / 网吧</h3>
+          <p>除了自己的外放回声，旁边人说话也容易进麦，可加一路第二参考一起压低。</p>
           <div class="recipe">
             <div class="recipe-row"><span>模式</span><b>强力 v1.3</b></div>
-            <div class="recipe-row"><span>第二参考</span><b>靠近噪声源的麦克风</b></div>
-            <div class="recipe-row"><span>注意</span><b>人声被削就关掉第二参考</b></div>
+            <div class="recipe-row"><span>第二参考</span><b>靠近噪声源的副麦</b></div>
+            <div class="recipe-row"><span>提示</span><b>人声被削就关第二参考</b></div>
           </div>
         </article>
 
         <article class="scene-card scene-blue" data-reveal>
           <div class="scene-top">
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-film"/></svg></span>
-            <span class="scene-tag">直播 / 录制</span>
+            <span class="scene-tag">直播 / 录屏</span>
           </div>
-          <h3>OBS 直播</h3>
-          <p>不开桌面端，直接给 OBS 里的麦克风加 VoiceAec 滤镜，录屏和直播都能消回声。</p>
+          <h3>OBS 音频滤镜</h3>
+          <p>直接在 OBS 的麦克风上加 VoiceAec 滤镜，不用绕虚拟声卡，录屏和推流都生效。</p>
           <div class="recipe">
             <div class="recipe-row"><span>入口</span><b>OBS 音频滤镜</b></div>
             <div class="recipe-row"><span>参考源</span><b>桌面音频 / 游戏音频</b></div>
-            <div class="recipe-row"><span>注意</span><b>先退出 OBS 再安装</b></div>
+            <div class="recipe-row"><span>提示</span><b>先退出 OBS 再安装</b></div>
           </div>
         </article>
 
@@ -623,19 +497,19 @@
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-headphones"/></svg></span>
             <span class="scene-tag">会议 / 网课</span>
           </div>
-          <h3>语音会议</h3>
-          <p>笔记本外放开会、上网课时，减少扬声器里的声音被麦克风传回会议。</p>
+          <h3>外放会议</h3>
+          <p>笔记本或台式机外放开会、上网课时，压掉扬声器回传进会议的回声。</p>
           <div class="recipe">
             <div class="recipe-row"><span>模式</span><b>均衡 v1.2</b></div>
-            <div class="recipe-row"><span>参考回采</span><b>笔记本扬声器</b></div>
-            <div class="recipe-row"><span>语音麦克风</span><b><code>CABLE Output</code></b></div>
+            <div class="recipe-row"><span>参考回采</span><b>当前扬声器</b></div>
+            <div class="recipe-row"><span>会议麦克风</span><b><code>CABLE Output</code></b></div>
           </div>
         </article>
       </div>
 
       <p class="scene-note" data-reveal>
         <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
-        <span>戴耳机时没有外放回声，用不上 AEC。把模式切到关闭（直通），或者退出 VoiceAec，把语音软件的麦克风改回真实设备。</span>
+        <span>戴耳机时没有外放回声，在面板或托盘把模式切到「关闭（直通）」即可，不用改语音软件里的麦克风设置。</span>
       </p>
     </div>
   </section>
@@ -648,7 +522,7 @@
           <p class="eyebrow">下载</p>
           <h2>下载 VoiceAec v0.6.4</h2>
         </div>
-        <p class="lead">Windows 10 / 11 64 位。运行时和模型都打包好了，不用另装 .NET。</p>
+        <p class="lead">支持 Windows 10 / 11 64 位。运行环境、全部模型与 VB-CABLE 均已打包，无需另装 .NET。</p>
       </div>
 
       <div class="download-grid">
@@ -657,15 +531,15 @@
             <div>
               <span class="download-badge">推荐</span>
               <h3>安装版</h3>
-              <p>适合大多数人。装在当前用户目录，顺带装好 VB-CABLE，装完重启一次。</p>
+              <p>装到当前用户目录，向导默认代装 VB-CABLE，装完重启一次电脑即可生效。</p>
             </div>
             <span class="download-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
           </div>
           <ul class="check-list">
-            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>安装包内置全部模型，免 .NET 运行时</li>
-            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>自动安装 VB-CABLE，保持默认勾选即可</li>
-            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>仅安装虚拟声卡（或可选勾选局域网面板）时弹一次管理员授权（UAC），默认不触发防火墙</li>
-            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>有桌面快捷方式，能在 Windows 设置里正常卸载</li>
+            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>内置全部模型，免额外安装 .NET 运行时</li>
+            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>默认代装官方 VB-CABLE 虚拟声卡</li>
+            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>仅装虚拟声卡（或可选局域网规则）时弹一次管理员确认，默认不弹防火墙</li>
+            <li><span class="check-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>带开始菜单快捷方式，可在 Windows「设置 → 应用」正常卸载</li>
           </ul>
           <div class="download-bottom">
             <div class="download-actions">
@@ -673,55 +547,55 @@
                 下载安装版
                 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
               </a>
-              <span class="download-note">装完记得重启，CABLE 设备才会出现。</span>
+              <span class="download-note">装完 VB-CABLE 后需重启一次电脑</span>
             </div>
             <code class="file-name">VoiceAec-v0.6.4-setup-x64.exe</code>
           </div>
         </article>
 
         <article class="download-portable" data-reveal>
-            <div class="portable-head">
-              <span class="download-badge badge-blue">便携</span>
-              <span class="portable-platform"><svg class="icon icon-fill" aria-hidden="true"><use href="#i-windows"/></svg>64 位</span>
-            </div>
-            <h3>便携版</h3>
-            <p>解压即用，不写安装记录。配置文件跟着 exe 走，适合放 U 盘。</p>
-            <ul class="portable-list">
-              <li>解压后双击 VoiceAec.exe</li>
-              <li>自带官方 VB-CABLE 安装包，面板里可一键安装</li>
-              <li>默认仅监听本机回环（不弹防火墙），需要局域网面板可加 --lan</li>
-              <li>不写开始菜单和卸载项，换电脑复制文件夹即可</li>
-            </ul>
-            <div class="portable-folder">
-              <span class="portable-folder-icon"><svg class="icon" aria-hidden="true"><use href="#i-tray"/></svg></span>
-              <div><strong>解压后的文件夹</strong><span>VoiceAec.exe · models · voiceaec.json</span></div>
-            </div>
-            <div class="download-bottom">
-              <a class="btn btn-soft download-secondary" href="https://github.com/384615666/VoiceAec/releases/download/v0.6.4/VoiceAec-v0.6.4-win-x64.zip" target="_blank" rel="noopener">
-                下载便携版
-                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-              </a>
-              <code class="file-name">VoiceAec-v0.6.4-win-x64.zip</code>
-            </div>
-          </article>
-        </div>
+          <div class="portable-head">
+            <span class="download-badge badge-blue">便携</span>
+            <span class="portable-platform"><svg class="icon icon-fill" aria-hidden="true"><use href="#i-windows"/></svg>64 位</span>
+          </div>
+          <h3>便携版</h3>
+          <p>解压即用，不写安装记录，配置保存在 exe 同目录，方便备份或随 U 盘带走。</p>
+          <ul class="portable-list">
+            <li>解压后双击 <code>VoiceAec.exe</code> 启动</li>
+            <li>内置官方 VB-CABLE 安装包，首次启动可在顶部一键安装</li>
+            <li>默认仅监听本机回环（不弹防火墙），需要局域网控屏可加 <code>--lan</code></li>
+            <li>不写开始菜单和卸载项，换电脑直接复制文件夹即可</li>
+          </ul>
+          <div class="portable-folder">
+            <span class="portable-folder-icon"><svg class="icon" aria-hidden="true"><use href="#i-tray"/></svg></span>
+            <div><strong>解压目录结构</strong><span>VoiceAec.exe · models · voiceaec.json</span></div>
+          </div>
+          <div class="download-bottom">
+            <a class="btn btn-soft download-secondary" href="https://github.com/384615666/VoiceAec/releases/download/v0.6.4/VoiceAec-v0.6.4-win-x64.zip" target="_blank" rel="noopener">
+              下载便携版
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+            </a>
+            <code class="file-name">VoiceAec-v0.6.4-win-x64.zip</code>
+          </div>
+        </article>
+      </div>
 
-        <div class="req-card req-wide" data-reveal>
-            <h3><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>系统要求</h3>
-            <ul>
-              <li><span>系统</span><b>Windows 10 / 11 64 位</b></li>
-              <li><span>面板</span><b>WebView2（一般系统自带）</b></li>
-              <li><span>硬件</span><b>麦克风 + 耳机或音箱</b></li>
-              <li><span>虚拟声卡</span><b>VB-CABLE（随包提供）</b></li>
-            </ul>
-            <p>两个版本功能一样，不要同时运行。不支持 32 位系统、macOS 和 Linux。</p>
-        </div>
+      <div class="req-card req-wide" data-reveal>
+        <h3><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>运行要求</h3>
+        <ul>
+          <li><span>系统</span><b>Windows 10 / 11 64 位</b></li>
+          <li><span>面板</span><b>WebView2（系统通常自带）</b></li>
+          <li><span>设备</span><b>麦克风 + 音箱或耳机</b></li>
+          <li><span>虚拟声卡</span><b>VB-CABLE（随包内置）</b></li>
+        </ul>
+        <p>安装版与便携版功能完全一致，不要同时运行；不支持 32 位 Windows、macOS 与 Linux。</p>
+      </div>
 
-      <p class="fine-print download-fallback">点了没反应？到 <a href="https://github.com/384615666/VoiceAec/releases/tag/v0.6.4" target="_blank" rel="noopener">v0.6.4 Release 页</a> 手动下载。</p>
+      <p class="fine-print download-fallback">下载缓慢或未开始？可以直接到 <a href="https://github.com/384615666/VoiceAec/releases/tag/v0.6.4" target="_blank" rel="noopener">GitHub v0.6.4 Release 页</a> 获取。</p>
 
       <details class="sha-panel" data-reveal>
         <summary>
-          <span class="sha-title"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>校验下载</span>
+          <span class="sha-title"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>校验下载与 SmartScreen 说明</span>
           <span class="sha-meta">SHA256 · v0.6.4</span>
           <svg class="icon sha-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
         </summary>
@@ -744,7 +618,7 @@
               <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy-label">复制</span>
             </button>
           </div>
-          <p class="sha-note">安装包没有商业代码签名，SmartScreen 可能提示“未知发布者”。先核对文件名和 SHA256，再点“更多信息 → 仍要运行”。这里的校验值只对应 v0.6.4，更新的版本以对应 Release 页为准。</p>
+          <p class="sha-note">个人开源项目未购买商业代码签名，Windows SmartScreen 可能会提示“未知发布者”。核对文件名和上方 SHA256 无误后，点“更多信息 → 仍要运行”即可。</p>
         </div>
       </details>
     </div>
@@ -755,108 +629,51 @@
     <div class="wrap faq-layout">
       <div class="faq-intro" data-reveal>
         <p class="eyebrow">常见问题</p>
-        <h2>遇到问题，<br>先看这里</h2>
-        <p class="lead">这里只列最常见的几种。没找到你的情况，手册里有按症状分类的排障步骤。</p>
+        <h2>常见问题排查</h2>
+        <p class="lead">下面是最常见的几种情况；更详细的图文排障步骤都在使用手册里。</p>
         <div class="faq-actions">
-          <a class="btn btn-soft" href="manual.html">
+          <a class="btn btn-soft" href="manual.html#faq">
             <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
             查看完整手册
           </a>
           <a class="text-link" href="https://github.com/384615666/VoiceAec/issues" target="_blank" rel="noopener">
-            在 GitHub 提问
+            在 GitHub 反馈
             <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
           </a>
         </div>
       </div>
 
       <div class="faq-list" data-reveal>
-
         <details class="faq-item">
           <summary>
             <span class="faq-q" aria-hidden="true">Q</span>
-            <span>界面可以换成英文吗？</span>
+            <span>对方还是能听到游戏声或回声？</span>
             <span class="faq-toggle" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p>可以。打开面板左上角的「关于」，点右上角「关闭」旁边的 <strong>EN</strong> 就切到英文；英文界面里同一位置显示「中文」，点回去即可。面板、托盘菜单和提示会一起切换，选择会记住。中文手册和官网目前只有中文版。</p>
+            <p>按顺序查三处：① VoiceAec 的「参考回采」必须选你实际出声的音箱/耳机，放声音时参考电平应该跳动且显示「播放中」，选成 <code>CABLE Input</code> 会完全消不掉；② 语音软件的扬声器保持音箱/耳机，不要选 <code>CABLE Input</code>；③ 均衡模式压不住时换强力模式 <code>v1.3</code>，麦克风离嘴近一点，音箱别开到破音。</p>
           </div>
         </details>
 
         <details class="faq-item">
           <summary>
             <span class="faq-q" aria-hidden="true">Q</span>
-            <span>怎么把面板地址发到手机上？</span>
+            <span>装完找不到 CABLE Input / CABLE Output？</span>
             <span class="faq-toggle" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p>为避免触发 Windows 防火墙，v0.6.4 起默认仅监听本机。需要在手机上打开时，可在安装向导勾选「允许局域网访问」，或加 <code>--lan</code> 启动（或在 <code>voiceaec.json</code> 里写 <code>"lan": "1"</code>），再打开「关于」点击 <code>http://192.168.x.x:8765/</code> 即可复制；手机和电脑要在同一 Wi-Fi，面板没有密码，只给可信网络用。</p>
+            <p>VB-CABLE 装完必须重启电脑，播放设备里才会出现 <code>CABLE Input</code>，录音设备里才会出现 <code>CABLE Output</code>。找不到 <code>CABLE Input</code> 时程序会保持暂停，防止麦克风直出音箱产生啸叫；装好重启后点「重新检测」即可恢复。</p>
           </div>
         </details>
 
         <details class="faq-item">
           <summary>
             <span class="faq-q" aria-hidden="true">Q</span>
-            <span>对方还是能听到回声或游戏声？</span>
+            <span>对方说我声音变小、断续或发闷？</span>
             <span class="faq-toggle" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p>先查参考回采：它要选你实际出声的耳机或音箱，放音乐时电平应该在跳。再确认语音软件的扬声器没有选成 CABLE Input。都没问题的话，把模式从均衡换成强力试试。</p>
-          </div>
-        </details>
-
-        <details class="faq-item">
-          <summary>
-            <span class="faq-q" aria-hidden="true">Q</span>
-            <span>装完找不到 CABLE Input / Output？</span>
-            <span class="faq-toggle" aria-hidden="true"></span>
-          </summary>
-          <div class="faq-answer">
-            <p>VB-CABLE 装完要重启电脑，设备才会出现。重启后，播放设备里有 CABLE Input，录音设备里有 CABLE Output。还是没有，就重跑安装包，或者点面板顶部的一键安装。卸载 VoiceAec 不会删掉它。</p>
-            <p>找不到 CABLE 时，v0.5.0 起程序会以暂停状态打开，不会把麦克风播到音箱里；v0.5.2 起点「恢复」也会被拦下。先在输出下拉里手动选一个设备，或者装好 CABLE 后点「重新检测」。重启后设备一般会自动恢复。</p>
-          </div>
-        </details>
-
-        <details class="faq-item">
-          <summary>
-            <span class="faq-q" aria-hidden="true">Q</span>
-            <span>模式会记住吗？</span>
-            <span class="faq-toggle" aria-hidden="true"></span>
-          </summary>
-          <div class="faq-answer">
-            <p>v0.4.8 起会。在面板或托盘切换后写入 <code>voiceaec.json</code>，下次启动（包括开机自启）自动恢复。想临时换一种，在快捷方式目标末尾加 <code>--model v1.3</code>，只影响这一次，不写回配置。</p>
-          </div>
-        </details>
-
-        <details class="faq-item">
-          <summary>
-            <span class="faq-q" aria-hidden="true">Q</span>
-            <span>关掉窗口是不是就退出了？</span>
-            <span class="faq-toggle" aria-hidden="true"></span>
-          </summary>
-          <div class="faq-answer">
-            <p>不是。点 X 只是收起面板，处理在托盘里继续。要退出，右键托盘图标选“退出 VoiceAec”。想临时停一下，用“暂停并静音”，恢复后设备和模式不变。</p>
-          </div>
-        </details>
-
-        <details class="faq-item">
-          <summary>
-            <span class="faq-q" aria-hidden="true">Q</span>
-            <span>暂停后关掉程序，下次还会暂停吗？</span>
-            <span class="faq-toggle" aria-hidden="true"></span>
-          </summary>
-          <div class="faq-answer">
-            <p>v0.4.9 起会。暂停状态写入配置，关掉或重启后还是暂停，点“恢复处理与输出”继续。运行中正常退出，下次启动照常运行。</p>
-          </div>
-        </details>
-
-        <details class="faq-item">
-          <summary>
-            <span class="faq-q" aria-hidden="true">Q</span>
-            <span>OBS 插件装不上，或者加了没效果？</span>
-            <span class="faq-toggle" aria-hidden="true"></span>
-          </summary>
-          <div class="faq-answer">
-            <p>安装前要完全退出 OBS，一键安装只支持普通安装版的 64 位 OBS。装完重启 OBS，在麦克风的音频滤镜里添加 VoiceAec，把 Reference source 选成桌面音频或游戏音频源。</p>
+            <p>先看面板底部的「每秒推理」：正常约 <code>62.5 跳/秒</code>，明显低于 55 说明 CPU 吃紧，可从强力模式切回均衡模式或关掉第二参考。如果「输出补零次数」持续上涨，检查 Windows 声音设置里 <code>CABLE Input</code> 与 <code>CABLE Output</code> 的采样率是否统一为 <code>48000 Hz</code>，并避免蓝牙耳机切到低码率通话模式。</p>
           </div>
         </details>
 
@@ -867,18 +684,40 @@
             <span class="faq-toggle" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p>这是 QQ 对虚拟设备的兼容问题，音频链路一般没坏。可以重新选一次 CABLE Output、重启 QQ，或者换 Oopz、Discord、游戏自带语音试试。别的软件都正常，就只能等 QQ 修复。</p>
+            <p>这是 QQ 侧对虚拟音频设备打开方式的偶发兼容问题，音频链路本身通常正常。可以尝试在 QQ 语音设置里重新选一次 <code>CABLE Output</code> 或重启 QQ，也可以用 Oopz、Discord 或游戏自带语音确认链路是否正常。</p>
           </div>
         </details>
 
         <details class="faq-item">
           <summary>
             <span class="faq-q" aria-hidden="true">Q</span>
-            <span>手机打开局域网面板，字很小怎么办？</span>
+            <span>OBS 插件装不上，或者加了滤镜没效果？</span>
             <span class="faq-toggle" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p>局域网面板是桌面布局，手机上会挤。横屏或用平板看电平、切模式比较方便，复杂设置回电脑上做。面板没有登录密码，只在可信的家用网络里用，不要把端口转发到公网。</p>
+            <p>一键安装前必须完全退出 OBS（不是最小化），且仅支持 64 位标准安装版 OBS（便携版不扫描标准插件目录）。装完重启 OBS，在麦克风的音频滤镜中添加 <strong>VoiceAec</strong>，务必把 <strong>Reference source</strong> 选为桌面音频或游戏音频源，不选就只做降噪而不做回声消除。</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="faq-q" aria-hidden="true">Q</span>
+            <span>怎么切换英文界面，或用手机在局域网控制？</span>
+            <span class="faq-toggle" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>点面板左上角标题打开「关于」，右上角「关闭」旁的 <strong>EN / 中文</strong> 按钮可一键切换并记住界面语言。局域网访问默认关闭（不触发防火墙）；需要在同一 Wi-Fi 的手机或平板上打开面板，可在安装时勾选「允许局域网访问」，或以 <code>--lan</code> 启动（或在 <code>voiceaec.json</code> 写 <code>"lan": "1"</code>），再从「关于」复制地址。面板无登录密码，只适合可信家庭网络。</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="faq-q" aria-hidden="true">Q</span>
+            <span>关掉窗口就会退出吗？想戴耳机时怎么切回？</span>
+            <span class="faq-toggle" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>点窗口右上角关闭只是最小化到系统托盘，音频处理不会中断；真正退出需要右键托盘图标选「退出 VoiceAec」。戴耳机时不需要消回声，直接把模式切到「关闭（直通）」就行，不用改语音软件设置。</p>
           </div>
         </details>
       </div>
@@ -891,10 +730,10 @@
       <div class="open-panel" data-reveal>
         <div class="open-copy">
           <p class="eyebrow">开源与隐私</p>
-          <h2>音频不出本机，<br>代码可以自己看</h2>
-          <p class="open-lead">VoiceAec 没有账号系统，也不上传音频。麦克风和参考回采只在本机内存里处理，结果写进本机的虚拟声卡。</p>
+          <h2>纯本地运行，代码完全开源</h2>
+          <p class="open-lead">无账号、不联网、不上传任何音频。麦克风与参考回采只在本机内存里完成推理，结果直接写入本地虚拟声卡。</p>
           <div class="privacy-badges">
-            <span><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>不联网推理</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>纯本地推理</span>
             <span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>MIT 许可</span>
             <span><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>无账号 / 无订阅</span>
           </div>
@@ -913,7 +752,7 @@
             <span class="license-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span>
             <div>
               <strong>开源组件与许可</strong>
-              <span>随安装包一起分发</span>
+              <span>随发布包一起分发</span>
             </div>
           </div>
           <ul class="license-list">
@@ -936,7 +775,7 @@
           </ul>
           <p class="license-note">
             <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
-            <span>默认仅监听本机回环 <code>127.0.0.1</code>（不触发防火墙）。局域网面板改为按需开启（安装勾选或加 <code>--lan</code>），且只接受私有网段、无登录密码，仅建议在可信的家庭网络使用，不要把端口转发到公网；<code>--no-lan</code> 可强制关闭。</span>
+            <span>控制面板采用纯用户态 HTTP 服务，默认只监听本机回环 <code>127.0.0.1</code>（不触发防火墙）。局域网访问需手动开启（安装勾选或加 <code>--lan</code>），仅接受私有网段且无密码，只建议在可信家庭网络使用；<code>--no-lan</code> 可强制仅本机。</span>
           </p>
         </div>
       </div>
@@ -948,9 +787,9 @@
     <div class="wrap">
       <div class="cta-panel" data-reveal>
         <div class="cta-copy">
-          <p class="eyebrow">开始</p>
-          <h2>游戏声留给自己，<br>说话声留给队友</h2>
-          <p>安装时一路“下一步”，装完重启一次，再把语音软件的麦克风改成 CABLE Output。</p>
+          <p class="eyebrow">开始使用</p>
+          <h2>装完重启一次，直接外放开麦</h2>
+          <p>安装向导内置 VB-CABLE，装好重启后把语音软件的麦克风改成 <code>CABLE Output</code> 即可。</p>
         </div>
         <div class="cta-actions">
           <a class="btn btn-primary btn-lg" href="#download">
@@ -958,7 +797,7 @@
             下载 Windows 版
           </a>
           <a class="text-link" href="manual.html">
-            先看看使用手册
+            查看图文手册
             <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </a>
           <span class="cta-note">Windows 10 / 11 64 位 · v0.6.4 · MIT 开源</span>
@@ -978,25 +817,25 @@
           <img src="images/icon-256.png" alt="" width="44" height="44" loading="lazy">
           <div>
             <strong>VoiceAec</strong>
-            <span>本地实时回声消除</span>
+            <span>Windows 本地实时回声消除</span>
           </div>
         </div>
-        <p class="footer-tagline">Windows 上的实时回声消除。游戏照常外放，队友听到的主要是你说话。</p>
+        <p class="footer-tagline">本机用 LocalVQE 神经网络消除麦克风里的音箱外放串音，免费开源。</p>
       </div>
 
       <div class="footer-cols">
         <nav class="footer-col" aria-label="页脚产品导航">
-          <p class="footer-col-title">产品</p>
-          <a href="#demo">界面原型</a>
-          <a href="#why">原理</a>
-          <a href="#features">功能</a>
+          <p class="footer-col-title">内容</p>
+          <a href="#demo">面板预览</a>
+          <a href="#why">工作原理</a>
+          <a href="#features">特性</a>
           <a href="#modes">处理模式</a>
-          <a href="#scenes">使用场景</a>
+          <a href="#scenes">常见搭配</a>
           <a href="#download">下载</a>
         </nav>
         <nav class="footer-col" aria-label="页脚资源导航">
           <p class="footer-col-title">资源</p>
-          <a href="manual.html">使用手册</a>
+          <a href="manual.html">图文手册</a>
           <a href="https://github.com/384615666/VoiceAec" target="_blank" rel="noopener">GitHub</a>
           <a href="https://github.com/384615666/VoiceAec/releases/latest" target="_blank" rel="noopener">Releases</a>
           <a href="https://github.com/384615666/VoiceAec/issues" target="_blank" rel="noopener">Issues</a>
@@ -1011,10 +850,8 @@
       </div>
     </div>
 
-    <p class="footer-wordmark" aria-hidden="true">VoiceAec</p>
-
     <div class="footer-bottom">
-      <p>© 2026 VoiceAec · v0.6.4 · 更新于 2026-12-05</p>
+      <p>© 2026 VoiceAec · v0.6.4 · 更新于 2026-12-06</p>
       <p>独立开源项目，与 VB-Audio、OBS、腾讯、网易无隶属关系。</p>
       <a href="#top">回到顶部 ↑</a>
     </div>
